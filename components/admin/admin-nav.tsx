@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BarChart3, BookOpen, ClipboardCheck, ClipboardList, FileText, Home, LayoutDashboard, Megaphone, Menu, PenSquare, Settings, Users, X } from "lucide-react";
+import { BarChart3, BookOpen, ClipboardCheck, ClipboardList, FileText, FileUp, Home, LayoutDashboard, Megaphone, Menu, PenSquare, Settings, Users, X } from "lucide-react";
 import { Logo } from "@/components/site/logo";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/admin", label: "ওভারভিউ", icon: LayoutDashboard },
+  { href: "/admin/upload", label: "PDF ও Exam আপলোড", icon: FileUp, adminOnly: true },
   { href: "/admin/subjects", label: "বিষয় ও অধ্যায়", icon: BookOpen },
   { href: "/admin/materials", label: "নোট ও PDF", icon: FileText },
   { href: "/admin/questions", label: "প্রশ্ন ব্যাংক", icon: ClipboardList },

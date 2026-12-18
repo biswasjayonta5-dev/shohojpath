@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, BookOpenCheck, CheckCircle2, ClipboardCheck, FileText, GraduationCap, Megaphone, PenLine, Quote, ShieldCheck, Smartphone, Target, Timer, Users } from "lucide-react";
+import { ArrowRight, BarChart3, BrainCircuit, CalendarCheck2, Sparkles, BookOpenCheck, CheckCircle2, ClipboardCheck, FileText, GraduationCap, Megaphone, PenLine, Quote, ShieldCheck, Smartphone, Target, Timer, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SubjectIcon } from "@/components/site/subject-icon";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseConfigured } from "@/lib/auth";
-import { SUBJECT_GROUPS } from "@/lib/constants";
+import { EXAM_CATEGORIES, SUBJECT_GROUPS } from "@/lib/constants";
 import { bn, cn, formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,28 +14,30 @@ export const dynamic = "force-dynamic";
 type Stats = { students: number; subjects: number; questions: number; exams_completed: number };
 
 async function getHomeData() {
-  if (!supabaseConfigured()) return { stats: null, subjects: [], notices: [], testimonials: [] };
+  if (!supabaseConfigured()) return { stats: null, subjects: [], exams: [], notices: [], testimonials: [] };
   try {
     const supabase = await createClient();
-    const [stats, subjects, notices, testimonials] = await Promise.all([
+    const [stats, subjects, exams, notices, testimonials] = await Promise.all([
       supabase.rpc("public_stats"),
       supabase.from("subjects").select("id, name, slug, icon, student_group, description").eq("is_published", true).order("sort_order").limit(8),
+      supabase.from("exams").select("id, title, category, duration_minutes, total_marks, question_count, starts_at, subjects(name)").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
       supabase.from("announcements").select("id, title, body, created_at, is_pinned").eq("is_published", true).order("is_pinned", { ascending: false }).order("created_at", { ascending: false }).limit(3),
       supabase.from("testimonials").select("id, name, school_name, body").eq("is_approved", true).order("created_at", { ascending: false }).limit(3),
     ]);
     return {
       stats: (stats.data as Stats | null) ?? null,
       subjects: subjects.data ?? [],
+      exams: exams.data ?? [],
       notices: notices.data ?? [],
       testimonials: testimonials.data ?? [],
     };
   } catch {
-    return { stats: null, subjects: [], notices: [], testimonials: [] };
+    return { stats: null, subjects: [], exams: [], notices: [], testimonials: [] };
   }
 }
 
 export default async function HomePage() {
-  const { stats, subjects, notices, testimonials } = await getHomeData();
+  const { stats, subjects, exams, notices, testimonials } = await getHomeData();
 
   return (
     <>
@@ -53,7 +55,13 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/subjects" className={buttonVariants({ size: "lg" })}>শেখা শুরু করো <ArrowRight /></Link>
               <Link href="/exams" className={buttonVariants({ size: "lg", variant: "outline" })}><ClipboardCheck /> পরীক্ষা দাও</Link>
+              <Link href="/planner" className={buttonVariants({ size: "lg", variant: "ghost" })}><BrainCircuit /> AI Study Planner</Link>
             </div>
+            <ul className="mt-6 flex flex-wrap gap-2 text-sm font-medium text-ink-muted">
+              {["সম্পূর্ণ বিনামূল্যে", "মোবাইলেই পড়া যায়", "৭ দিনের স্মার্ট রুটিন"].map((t) => (
+                <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-card"><CheckCircle2 className="size-4 text-brand" aria-hidden />{t}</li>
+              ))}
+            </ul>
           </div>
           <HeroIllustration />
         </div>
@@ -63,15 +71,15 @@ export default async function HomePage() {
       <section aria-label="পরিসংখ্যান" className="border-y border-brand-100 bg-white">
         <div className="container grid grid-cols-2 gap-6 py-8 md:grid-cols-4">
           {[
-            { icon: Users, label: "নিবন্ধিত শিক্ষার্থী", value: stats?.students },
             { icon: BookOpenCheck, label: "বিষয়", value: stats?.subjects },
-            { icon: PenLine, label: "অনুশীলনী প্রশ্ন", value: stats?.questions },
+            { icon: CalendarCheck2, label: "দিনের স্মার্ট রুটিন", value: 7 },
+            { icon: Users, label: "নিবন্ধিত শিক্ষার্থী", value: stats?.students },
             { icon: ClipboardCheck, label: "সম্পন্ন পরীক্ষা", value: stats?.exams_completed },
           ].map((s) => (
             <div key={s.label} className="flex items-center gap-3">
               <div className="rounded-xl bg-brand-soft p-3 text-brand"><s.icon className="size-6" aria-hidden /></div>
               <div>
-                <p className="text-2xl font-bold text-ink">{stats ? bn(s.value ?? 0) : "—"}</p>
+                <p className="text-2xl font-bold text-ink">{s.value ? bn(s.value) : "শিগগিরই"}</p>
                 <p className="text-sm text-ink-muted">{s.label}</p>
               </div>
             </div>
@@ -95,6 +103,8 @@ export default async function HomePage() {
                     </div>
                     <h3 className="font-bold text-ink">{s.name}</h3>
                     <p className="mt-1 text-xs text-ink-soft">{SUBJECT_GROUPS[s.student_group] ?? ""}</p>
+                    {s.description && <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{s.description}</p>}
+                    <p className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand">পড়া শুরু করো <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></p>
                   </Card>
                 </Link>
               ))}
@@ -102,6 +112,65 @@ export default async function HomePage() {
           )}
           <div className="mt-8 text-center">
             <Link href="/subjects" className={buttonVariants({ variant: "outline" })}>সব বিষয় দেখো <ArrowRight /></Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Exams */}
+      <section className="section bg-brand-soft">
+        <div className="container">
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <SectionTitle eyebrow="পরীক্ষা" title="এখনই পরীক্ষা দাও" align="left" className="mb-0" />
+            <Link href="/exams" className={buttonVariants({ variant: "link" })}>সব পরীক্ষা <ArrowRight /></Link>
+          </div>
+          {exams.length === 0 ? (
+            <Card className="p-8 text-center">
+              <Sparkles className="mx-auto size-8 text-brand" aria-hidden />
+              <p className="mt-3 font-bold text-ink">নতুন পরীক্ষা শিগগিরই আসছে</p>
+              <p className="mx-auto mt-1 max-w-md text-sm text-ink-muted">ততক্ষণে বিষয়ভিত্তিক নোট পড়ো আর AI Study Planner দিয়ে ৭ দিনের রুটিন বানিয়ে প্রস্তুতি গুছিয়ে নাও।</p>
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
+                <Link href="/planner" className={buttonVariants()}><BrainCircuit /> রুটিন বানাও</Link>
+                <Link href="/subjects" className={buttonVariants({ variant: "outline" })}>বিষয় দেখো</Link>
+              </div>
+            </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {(exams as any[]).map((exam) => (
+                <Link key={exam.id} href={`/exams/${exam.id}`} className="group">
+                  <Card className="card-hover h-full p-5">
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                      <span className="inline-flex rounded-xl bg-brand-soft p-3 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
+                        <ClipboardCheck className="size-6" aria-hidden />
+                      </span>
+                      <Badge>{EXAM_CATEGORIES[exam.category] ?? "পরীক্ষা"}</Badge>
+                    </div>
+                    <h3 className="font-bold text-ink">{exam.title}</h3>
+                    <p className="mt-1 text-sm text-ink-soft">{exam.subjects?.name ?? "একাধিক বিষয়"}</p>
+                    <p className="mt-4 text-sm font-semibold text-brand">
+                      {bn(exam.question_count)}টি প্রশ্ন · {bn(exam.total_marks)} নম্বর · {bn(exam.duration_minutes)} মিনিট
+                    </p>
+                    {exam.starts_at && <p className="mt-1 text-xs text-ink-soft">শুরু: {formatDate(exam.starts_at, true)}</p>}
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Planner promo */}
+      <section className="section !py-10">
+        <div className="container">
+          <div className="grid items-center gap-6 rounded-3xl border border-brand-100 bg-white p-6 shadow-card md:grid-cols-[1fr_auto] md:p-8">
+            <div className="flex gap-4">
+              <div className="h-fit rounded-2xl bg-brand p-3 text-white"><BrainCircuit className="size-7" aria-hidden /></div>
+              <div>
+                <p className="text-sm font-semibold text-brand-light">নতুন ফিচার</p>
+                <h2 className="mt-1 text-xl font-bold text-ink md:text-2xl">পরীক্ষা কবে, প্রতিদিন কতক্ষণ পড়বে—রুটিনটা AI বানিয়ে দিক</h2>
+                <p className="mt-2 max-w-2xl text-sm text-ink-muted">SSC পরীক্ষার তারিখ, দৈনিক পড়ার সময় আর দুর্বল বিষয় দিলেই ৭ দিনের রুটিন তৈরি। দুর্বল বিষয়ে বেশি সময়, প্রতিদিনের কাজ টিক দিয়ে অগ্রগতি দেখা যায়।</p>
+              </div>
+            </div>
+            <Link href="/planner" className={buttonVariants({ size: "lg" })}>ফ্রি রুটিন বানাও <ArrowRight /></Link>
           </div>
         </div>
       </section>
@@ -151,15 +220,14 @@ export default async function HomePage() {
       </section>
 
       {/* Notices */}
+      {notices.length > 0 && (
       <section className="section bg-brand-soft">
         <div className="container">
           <div className="mb-8 flex items-end justify-between gap-4">
             <SectionTitle eyebrow="নোটিশ বোর্ড" title="সর্বশেষ ঘোষণা" align="left" className="mb-0" />
             <Link href="/notices" className={buttonVariants({ variant: "link" })}>সব নোটিশ <ArrowRight /></Link>
           </div>
-          {notices.length === 0 ? (
-            <Card className="p-6 text-center text-ink-muted">এই মুহূর্তে কোনো নোটিশ নেই।</Card>
-          ) : (
+          {(
             <div className="grid gap-4 md:grid-cols-3">
               {notices.map((n) => (
                 <Link key={n.id} href={`/notices/${n.id}`}>
@@ -177,6 +245,7 @@ export default async function HomePage() {
           )}
         </div>
       </section>
+      )}
 
       {/* Testimonials — only approved, genuine submissions */}
       {testimonials.length > 0 && (

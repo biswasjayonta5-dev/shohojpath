@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { AlertTriangle, ArrowRight, Award, BarChart3, BookOpen, CalendarClock, ClipboardCheck, FileText, Hourglass, PlayCircle, School, Target, Trophy, User } from "lucide-react";
+import { AlertTriangle, ArrowRight, Award, BarChart3, BookOpen, BrainCircuit, CalendarClock, ClipboardCheck, FileText, Hourglass, PlayCircle, School, Target, Trophy, User } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -58,6 +58,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <div className="flex flex-wrap gap-2">
           <Link href="/subjects" className={buttonVariants({ variant: "secondary" })}><BookOpen /> পড়া শুরু</Link>
           <Link href="/exams" className={buttonVariants({ variant: "secondary" })}><ClipboardCheck /> পরীক্ষা দাও</Link>
+          <Link href="/planner" className={buttonVariants({ variant: "secondary" })}><BrainCircuit /> Study Planner</Link>
           <Link href="/profile" className={buttonVariants({ variant: "secondary" })}><User /> প্রোফাইল</Link>
         </div>
       </div>

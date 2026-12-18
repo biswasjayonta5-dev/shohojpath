@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, ChevronDown, LayoutDashboard, LogOut, Menu, Search, Settings, Trophy, User, X } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, ChevronDown, ClipboardCheck, FileUp, Home, LayoutDashboard, LogOut, Menu, Search, Settings, Trophy, User, X } from "lucide-react";
 import { Logo } from "./logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { signOutAction } from "@/lib/actions/auth";
@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/", label: "হোম" },
   { href: "/subjects", label: "বিষয়সমূহ" },
   { href: "/exams", label: "পরীক্ষা" },
+  { href: "/planner", label: "Study Planner" },
   { href: "/notices", label: "নোটিশ" },
   { href: "/about", label: "আমাদের সম্পর্কে" },
 ];
@@ -43,7 +44,7 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
             <li key={l.href}>
               <Link href={l.href} aria-current={isActive(l.href) ? "page" : undefined}
                 className={cn("rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-brand-soft hover:text-brand",
-                  isActive(l.href) ? "text-brand" : "text-ink-muted")}>
+                  isActive(l.href) ? "bg-brand-soft text-brand" : "text-ink-muted")}>
                 {l.label}
               </Link>
             </li>
@@ -59,10 +60,12 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
               {menu && (
                 <div role="menu" className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-brand-100 bg-white py-1 shadow-lift">
                   <MenuLink href="/dashboard" icon={LayoutDashboard}>ড্যাশবোর্ড</MenuLink>
+                  <MenuLink href="/planner" icon={BrainCircuit}>AI Study Planner</MenuLink>
                   <MenuLink href="/results" icon={BarChart3}>আমার ফলাফল</MenuLink>
                   <MenuLink href="/leaderboard" icon={Trophy}>লিডারবোর্ড</MenuLink>
                   <MenuLink href="/profile" icon={User}>প্রোফাইল</MenuLink>
                   {staff && <MenuLink href="/admin" icon={Settings}>অ্যাডমিন প্যানেল</MenuLink>}
+                  {user.role === "admin" && <MenuLink href="/admin/upload" icon={FileUp}>PDF ও Exam আপলোড</MenuLink>}
                   <form action={signOutAction} className="border-t border-brand-100">
                     <button type="submit" role="menuitem" className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
                       <LogOut className="size-4" /> লগআউট
@@ -99,6 +102,24 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
           </ul>
         </div>
       )}
+      {/* Mobile bottom navigation */}
+      <nav aria-label="মোবাইল নেভিগেশন" className="fixed inset-x-0 bottom-0 z-50 border-t border-brand-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+        <ul className="grid grid-cols-4">
+          {[
+            { href: "/", label: "হোম", icon: Home },
+            { href: "/subjects", label: "বিষয়", icon: BookOpen },
+            { href: "/exams", label: "পরীক্ষা", icon: ClipboardCheck },
+            { href: "/planner", label: "Planner", icon: BrainCircuit },
+          ].map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} aria-current={isActive(l.href) ? "page" : undefined}
+                className={cn("flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium", isActive(l.href) ? "text-brand" : "text-ink-muted")}>
+                <l.icon className="size-5" aria-hidden />{l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
   );
 }
