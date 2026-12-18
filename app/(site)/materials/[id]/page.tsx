@@ -4,7 +4,7 @@ import { ArrowLeft, Download, ExternalLink, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { requireUser } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { db, orNotFound } from "@/lib/db";
 import { toggleBookmark } from "@/lib/actions/student";
 import { bn, formatBytes, formatDate } from "@/lib/utils";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "নোট", robots: { index: false }
 
 export default async function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { user } = await requireUser(`/materials/${id}`);
+  const { user } = await getSession();
   if (!/^[0-9a-f-]{36}$/i.test(id)) orNotFound(null);
   const supabase = await db();
   const m = orNotFound((await supabase.from("study_materials").select("*, subjects(name, slug), chapters(chapter_number, title)").eq("id", id).maybeSingle()).data) as any;
@@ -21,8 +21,8 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   const [view, download, bm] = await Promise.all([
     supabase.storage.from("materials").createSignedUrl(m.file_path, 3600),
     supabase.storage.from("materials").createSignedUrl(m.file_path, 3600, { download: m.file_name }),
-    supabase.from("material_bookmarks").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle(),
-    supabase.from("material_views").upsert({ user_id: user.id, material_id: id, viewed_at: new Date().toISOString() }),
+    user ? supabase.from("material_bookmarks").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle() : Promise.resolve({ data: null }),
+    user ? supabase.from("material_views").upsert({ user_id: user.id, material_id: id, viewed_at: new Date().toISOString() }) : Promise.resolve({}),
   ]);
   const bookmarked = Boolean(bm.data);
   const url = view.data?.signedUrl;
@@ -42,9 +42,11 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
           {m.description && <p className="mt-3 max-w-2xl text-ink-muted">{m.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          {user && (
           <ActionForm action={toggleBookmark.bind(null, id, bookmarked)}>
             <SubmitButton variant={bookmarked ? "secondary" : "outline"}><Star className={bookmarked ? "fill-current" : ""} /> {bookmarked ? "গুরুত্বপূর্ণ চিহ্নিত" : "গুরুত্বপূর্ণ চিহ্ন দাও"}</SubmitButton>
           </ActionForm>
+          )}
           {download.data?.signedUrl && <a href={download.data.signedUrl} className={buttonVariants()}><Download /> ডাউনলোড</a>}
           {url && <a href={url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "ghost" })}><ExternalLink /> নতুন ট্যাবে</a>}
         </div>

@@ -25,9 +25,10 @@ export default async function SubjectPage({ params }: Props) {
   const subject = orNotFound((await supabase.from("subjects").select("*").eq("slug", slug).maybeSingle()).data);
   const { user } = await getSession();
 
-  const [{ data: chapters }, { data: exams }, progress] = await Promise.all([
+  const [{ data: chapters }, { data: exams }, { data: materials }, progress] = await Promise.all([
     supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
     supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(6),
+    supabase.from("study_materials").select("id, title, file_name, file_size, is_important, created_at").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(12),
     user ? supabase.from("student_progress").select("chapter_id, status").eq("user_id", user.id) : Promise.resolve({ data: [] as { chapter_id: string; status: string }[] }),
   ]);
   const done = new Set((progress.data ?? []).filter((p) => p.status === "completed").map((p) => p.chapter_id));
@@ -82,6 +83,22 @@ export default async function SubjectPage({ params }: Props) {
           )}
         </section>
         <aside aria-labelledby="exams-heading">
+          {!!materials?.length && (
+            <div className="mb-8">
+              <h2 className="mb-4 flex items-center gap-2 text-xl font-bold"><FileText className="size-5 text-brand" /> বই ও PDF</h2>
+              <ul className="space-y-3">
+                {(materials as any[]).map((m) => (
+                  <li key={m.id}>
+                    <Link href={`/materials/${m.id}`} className="block rounded-xl border border-brand-100 p-4 hover:bg-brand-soft">
+                      <p className="font-semibold text-ink">{m.title}</p>
+                      <p className="mt-1 text-xs text-ink-soft">{m.file_name}</p>
+                      {m.is_important && <Badge variant="warning" className="mt-2">গুরুত্বপূর্ণ</Badge>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <h2 id="exams-heading" className="mb-4 flex items-center gap-2 text-xl font-bold"><ClipboardCheck className="size-5 text-brand" /> পরীক্ষা</h2>
           {!exams?.length ? (
             <p className="rounded-xl border border-dashed border-brand-200 p-4 text-sm text-ink-muted">এই বিষয়ে এখনো কোনো পরীক্ষা নেই।</p>

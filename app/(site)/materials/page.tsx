@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/form";
 import { EmptyState, PageHeader } from "@/components/ui/misc";
-import { requireUser } from "@/lib/auth";
+import { getSession } from "@/lib/auth";
 import { db, likePattern } from "@/lib/db";
 import { bn, cn, formatBytes, formatDate } from "@/lib/utils";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "নোট ও রিসোর্স"
 type SP = { q?: string; subject?: string; chapter?: string; view?: string };
 
 export default async function MaterialsPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const { user } = await requireUser("/materials");
+  const { user } = await getSession();
   const sp = await searchParams;
   const supabase = await db();
   const uuid = /^[0-9a-f-]{36}$/i;
@@ -23,8 +23,8 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   const [{ data: subjects }, { data: chapters }, { data: bookmarks }, { data: recent }] = await Promise.all([
     supabase.from("subjects").select("id, name").eq("is_published", true).order("sort_order"),
     sp.subject && uuid.test(sp.subject) ? supabase.from("chapters").select("id, chapter_number, title").eq("subject_id", sp.subject).order("chapter_number") : Promise.resolve({ data: [] as any[] }),
-    supabase.from("material_bookmarks").select("material_id").eq("user_id", user.id),
-    supabase.from("material_views").select("viewed_at, study_materials(id, title)").eq("user_id", user.id).order("viewed_at", { ascending: false }).limit(5),
+    user ? supabase.from("material_bookmarks").select("material_id").eq("user_id", user.id) : Promise.resolve({ data: [] as any[] }),
+    user ? supabase.from("material_views").select("viewed_at, study_materials(id, title)").eq("user_id", user.id).order("viewed_at", { ascending: false }).limit(5) : Promise.resolve({ data: [] as any[] }),
   ]);
   const marked = new Set((bookmarks ?? []).map((b) => b.material_id));
 
