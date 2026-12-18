@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BarChart3, BrainCircuit, CalendarCheck2, Sparkles, BookOpenCheck, CheckCircle2, ClipboardCheck, FileText, GraduationCap, Megaphone, PenLine, Quote, ShieldCheck, Smartphone, Target, Timer, Users } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, BrainCircuit, CalendarCheck2, Library, Megaphone as MegaIcon, Sparkles, Trophy, BookOpenCheck, CheckCircle2, ClipboardCheck, FileText, GraduationCap, Megaphone, PenLine, Quote, ShieldCheck, Smartphone, Target, Timer, Users } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -41,29 +41,54 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-brand-soft">
-        <div className="container grid items-center gap-10 py-14 md:grid-cols-2 md:py-20">
+      {/* Hero — AAPathshala-inspired: headline + feature tiles + featured free card */}
+      <section className="relative overflow-hidden bg-[#FAFAF7]">
+        <div className="container grid items-center gap-10 py-12 md:grid-cols-2 md:py-16">
           <div>
             <Badge className="mb-4 bg-white">দশম শ্রেণি · SSC প্রস্তুতি</Badge>
-            <h1 className="text-3xl font-bold leading-tight text-ink sm:text-4xl lg:text-5xl">
-              SSC প্রস্তুতি হোক আরও <span className="text-brand">সহজ</span>, আরও <span className="text-brand-light">স্মার্ট!</span>
+            <h1 className="text-4xl font-bold leading-tight text-brand sm:text-5xl">
+              শিক্ষায়, চর্চায় ও<br />সহযোগিতায় পাশে আছি
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-ink-muted">
-              বিষয় ও অধ্যায়ভিত্তিক গোছানো নোট, MCQ অনুশীলন আর টাইমারসহ অনলাইন পরীক্ষা — সব এক জায়গায়। পরীক্ষা দাও, সঙ্গে সঙ্গে ফলাফল দেখো, আর জেনে নাও কোন অধ্যায়ে আরও অনুশীলন দরকার।
+            <p className="mt-4 max-w-xl text-lg font-medium text-ink">
+              অধ্যায়ভিত্তিক নোট, প্রশ্নব্যাংক, মডেল টেস্ট আর স্মার্ট রুটিন—SSC প্রস্তুতির সবকিছু এক জায়গায়।
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/subjects" className={buttonVariants({ size: "lg" })}>শেখা শুরু করো <ArrowRight /></Link>
-              <Link href="/exams" className={buttonVariants({ size: "lg", variant: "outline" })}><ClipboardCheck /> পরীক্ষা দাও</Link>
-              <Link href="/planner" className={buttonVariants({ size: "lg", variant: "ghost" })}><BrainCircuit /> AI Study Planner</Link>
-            </div>
-            <ul className="mt-6 flex flex-wrap gap-2 text-sm font-medium text-ink-muted">
-              {["সম্পূর্ণ বিনামূল্যে", "মোবাইলেই পড়া যায়", "৭ দিনের স্মার্ট রুটিন"].map((t) => (
-                <li key={t} className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-card"><CheckCircle2 className="size-4 text-brand" aria-hidden />{t}</li>
+            <div className="mt-8 grid max-w-lg grid-cols-3 gap-3">
+              {[
+                { href: "/subjects", label: "বিষয়সমূহ", icon: BookOpen },
+                { href: "/exams", label: "পরীক্ষা", icon: ClipboardCheck },
+                { href: "/planner", label: "Study Planner", icon: BrainCircuit },
+                { href: "/materials", label: "PDF নোট", icon: FileText },
+                { href: "/notices", label: "নোটিশ", icon: MegaIcon },
+                { href: "/leaderboard", label: "লিডারবোর্ড", icon: Trophy },
+              ].map((t) => (
+                <Link key={t.href} href={t.href}
+                  className="flex flex-col items-center gap-2 rounded-2xl bg-brand px-2 py-5 text-center text-sm font-semibold text-white shadow-card transition hover:-translate-y-0.5 hover:bg-brand-dark">
+                  <t.icon className="size-7" strokeWidth={1.5} aria-hidden />{t.label}
+                </Link>
               ))}
-            </ul>
+            </div>
           </div>
-          <HeroIllustration />
+          {/* Featured free preparation card */}
+          <div className="mx-auto w-full max-w-md overflow-hidden rounded-2xl border-2 border-brand-200 bg-white shadow-lift">
+            <div className="bg-gradient-to-br from-brand via-brand-600 to-brand-light px-6 py-8 text-white">
+              <p className="text-sm font-semibold text-white/85">SSC ২০২৭ · সম্পূর্ণ ফ্রি</p>
+              <p className="mt-1 text-2xl font-bold leading-snug">SSC পূর্ণাঙ্গ প্রস্তুতি<br />নোট + মডেল টেস্ট + রুটিন</p>
+            </div>
+            <div className="p-5">
+              <h2 className="font-bold text-ink">সহজপাঠ SSC প্রস্তুতি প্যাকেজ</h2>
+              <ul className="mt-3 grid grid-cols-2 gap-2">
+                {["১৪টি বিষয়ের নোট", "অধ্যায়ভিত্তিক PDF", "টাইমারসহ মডেল টেস্ট", "ব্যাখ্যাসহ উত্তর", "AI Study Planner", "দুর্বল টপিক বিশ্লেষণ"].map((f) => (
+                  <li key={f} className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 px-2.5 py-1 text-xs font-medium text-ink">
+                    <CheckCircle2 className="size-3.5 shrink-0 text-brand-light" aria-hidden />{f}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-2xl font-bold text-brand">৳০ <span className="text-sm font-medium text-ink-soft">· কোনো ফি নেই</span></p>
+            </div>
+            <Link href="/register" className="block bg-brand py-3.5 text-center font-bold text-white transition hover:bg-brand-dark">
+              ফ্রি শুরু করো
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -87,6 +112,24 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Utility tools */}
+      <section className="section !py-10">
+        <div className="container grid gap-4 md:grid-cols-2">
+          {[
+            { href: "/planner", label: "AI Study Planner — ৭ দিনের রুটিন", icon: BrainCircuit, color: "bg-brand" },
+            { href: "/materials", label: "PDF নোট লাইব্রেরি", icon: Library, color: "bg-emerald-600" },
+            { href: "/exams", label: "মডেল টেস্ট ও পরীক্ষা", icon: ClipboardCheck, color: "bg-teal-600" },
+            { href: "/notices", label: "বোর্ড ও পরীক্ষার নোটিশ", icon: MegaIcon, color: "bg-neutral-800" },
+          ].map((t) => (
+            <Link key={t.href} href={t.href} className="flex items-center gap-4 rounded-2xl bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+              <span className={cn("rounded-full p-3 text-white", t.color)}><t.icon className="size-6" aria-hidden /></span>
+              <span className="font-bold text-ink">{t.label}</span>
+              <ArrowRight className="ml-auto size-5 text-ink-soft" aria-hidden />
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* Featured subjects */}
       <section className="section">
         <div className="container">
@@ -95,16 +138,26 @@ export default async function HomePage() {
             <p className="text-center text-ink-muted">বিষয়গুলো শিগগিরই যোগ করা হবে।</p>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {subjects.map((s) => (
+              {subjects.map((s, i) => (
                 <Link key={s.id} href={`/subjects/${s.slug}`} className="group">
-                  <Card className="card-hover h-full p-5">
-                    <div className="mb-4 inline-flex rounded-xl bg-brand-soft p-3 text-brand transition-colors group-hover:bg-brand group-hover:text-white">
-                      <SubjectIcon name={s.icon} className="size-6" />
+                  <Card className="card-hover flex h-full flex-col overflow-hidden">
+                    <div className={cn("flex items-center gap-3 px-5 py-6 text-white", ["bg-brand","bg-teal-700","bg-emerald-700","bg-brand-dark"][i % 4])}>
+                      <SubjectIcon name={s.icon} className="size-8" />
+                      <h3 className="text-lg font-bold leading-snug">{s.name}</h3>
                     </div>
-                    <h3 className="font-bold text-ink">{s.name}</h3>
-                    <p className="mt-1 text-xs text-ink-soft">{SUBJECT_GROUPS[s.student_group] ?? ""}</p>
-                    {s.description && <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{s.description}</p>}
-                    <p className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand">পড়া শুরু করো <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden /></p>
+                    <div className="flex flex-1 flex-col p-5">
+                      <p className="text-xs font-medium text-ink-soft">{SUBJECT_GROUPS[s.student_group] ?? ""}</p>
+                      {s.description && <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{s.description}</p>}
+                      <ul className="mt-3 flex flex-wrap gap-1.5">
+                        {["অধ্যায়ভিত্তিক নোট", "MCQ অনুশীলন"].map((f) => (
+                          <li key={f} className="inline-flex items-center gap-1 rounded-full border border-brand-200 px-2 py-0.5 text-[11px] font-medium text-ink">
+                            <CheckCircle2 className="size-3 text-brand-light" aria-hidden />{f}
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="mt-4 text-lg font-bold text-brand">৳০</p>
+                    </div>
+                    <span className="block bg-brand py-2.5 text-center text-sm font-bold text-white transition group-hover:bg-brand-dark">বিস্তারিত দেখো</span>
                   </Card>
                 </Link>
               ))}
