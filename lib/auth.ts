@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { cookies } from "next/headers";
 
 export type Profile = {
   id: string;
@@ -24,6 +25,8 @@ export function supabaseConfigured() {
 export const getSession = cache(async () => {
   await connection();
   if (!supabaseConfigured()) return { user: null, profile: null as Profile | null };
+  const cookieStore = await cookies();
+  if (!cookieStore.getAll().some((c) => c.name.startsWith("sb-"))) return { user: null, profile: null as Profile | null };
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { user: null, profile: null as Profile | null };

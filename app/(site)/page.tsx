@@ -4,19 +4,20 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SubjectIcon } from "@/components/site/subject-icon";
-import { createClient } from "@/lib/supabase/server";
+import { createClient as createAnonClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import { supabaseConfigured } from "@/lib/auth";
 import { EXAM_CATEGORIES, SUBJECT_GROUPS } from "@/lib/constants";
 import { bn, cn, formatDate } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 type Stats = { students: number; subjects: number; questions: number; exams_completed: number };
 
-async function getHomeData() {
+const getHomeData = unstable_cache(async () => {
   if (!supabaseConfigured()) return { stats: null, subjects: [], exams: [], notices: [], testimonials: [] };
   try {
-    const supabase = await createClient();
+    const supabase = createAnonClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
     const [stats, subjects, exams, notices, testimonials] = await Promise.all([
       supabase.rpc("public_stats"),
       supabase.from("subjects").select("id, name, slug, icon, student_group, description").eq("is_published", true).order("sort_order").limit(8),
@@ -34,7 +35,7 @@ async function getHomeData() {
   } catch {
     return { stats: null, subjects: [], exams: [], notices: [], testimonials: [] };
   }
-}
+}, ["home-data"], { revalidate: 60 });
 
 export default async function HomePage() {
   const { stats, subjects, exams, notices, testimonials } = await getHomeData();

@@ -7,6 +7,13 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return response;
 
+  const path0 = request.nextUrl.pathname;
+  const needsAuthCheck =
+    PROTECTED.some((p) => path0 === p || path0.startsWith(p + "/")) ||
+    /^\/exams\/[^/]+\/attempt/.test(path0) ||
+    path0 === "/login" || path0 === "/register";
+  if (!needsAuthCheck) return response;
+
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
