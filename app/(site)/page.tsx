@@ -117,7 +117,7 @@ export default async function HomePage() {
       <section className="section !py-10">
         <div className="container grid gap-4 md:grid-cols-2">
           {[
-            { href: "/planner", label: "AI Study Planner — ৭ দিনের রুটিন", icon: BrainCircuit, color: "bg-brand" },
+            { href: "/mentor", label: "AI Mentor — প্রশ্ন করো, উত্তর পাও", icon: BrainCircuit, color: "bg-brand" },
             { href: "/materials", label: "PDF নোট লাইব্রেরি", icon: Library, color: "bg-emerald-600" },
             { href: "/exams", label: "মডেল টেস্ট ও পরীক্ষা", icon: ClipboardCheck, color: "bg-teal-600" },
             { href: "/notices", label: "বোর্ড ও পরীক্ষার নোটিশ", icon: MegaIcon, color: "bg-neutral-800" },

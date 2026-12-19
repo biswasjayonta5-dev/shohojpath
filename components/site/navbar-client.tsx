@@ -13,6 +13,7 @@ const LINKS = [
   { href: "/subjects", label: "বিষয়সমূহ" },
   { href: "/exams", label: "পরীক্ষা" },
   { href: "/planner", label: "Study Planner" },
+  { href: "/mentor", label: "AI Mentor" },
   { href: "/notices", label: "নোটিশ" },
   { href: "/about", label: "আমাদের সম্পর্কে" },
 ];
