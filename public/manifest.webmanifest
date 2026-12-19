@@ -1,0 +1,44 @@
+{
+  "name": "ShohojPath — SSC প্রস্তুতি",
+  "short_name": "ShohojPath",
+  "description": "দশম শ্রেণি ও SSC পরীক্ষার্থীদের জন্য নোট, AI Mentor, অনুশীলন ও অনলাইন পরীক্ষা।",
+  "lang": "bn",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#176B45",
+  "icons": [
+    {
+      "src": "/api/app-icon/192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/api/app-icon/512",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "AI Mentor",
+      "url": "/mentor"
+    },
+    {
+      "name": "বিষয়সমূহ",
+      "url": "/subjects"
+    },
+    {
+      "name": "Study Planner",
+      "url": "/planner"
+    }
+  ]
+}

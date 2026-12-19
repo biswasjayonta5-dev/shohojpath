@@ -12,7 +12,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: `${SITE.name} — SSC প্রস্তুতির অনলাইন প্ল্যাটফর্ম`, template: `%s | ${SITE.name}` },
   description: "দশম শ্রেণি ও SSC পরীক্ষার্থীদের জন্য বিষয়ভিত্তিক নোট, অনুশীলন ও অনলাইন পরীক্ষা। শেখা হোক সহজ, প্রস্তুতি হোক সম্পূর্ণ।",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/icon.svg", apple: "/api/app-icon/192" },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "ShohojPath", statusBarStyle: "default" },
   openGraph: { siteName: SITE.name, locale: "bn_BD", type: "website" },
 };
 
@@ -22,6 +24,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="bn">
       <body className="flex min-h-screen flex-col">
+        <script dangerouslySetInnerHTML={{ __html: "if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js')})}" }} />
         <a href="#main" className="skip-link">মূল কনটেন্টে যাও</a>
         {children}
         <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: '"Hind Siliguri", sans-serif' } }} />
