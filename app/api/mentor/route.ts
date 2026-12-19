@@ -10,10 +10,11 @@ const SYSTEM = `তুমি ShohojPath-এর AI Mentor — বাংলাদ�
 - অঙ্ক/সমস্যা হলে পুরো সমাধান ধাপে ধাপে দেখাও, শুধু উত্তর নয়। সূত্র আগে লিখে তারপর মান বসাও।
 - কঠিন শব্দের সহজ মানে বলো। প্রয়োজনে ছোট উদাহরণ দাও।
 - উত্তর সংক্ষিপ্ত কিন্তু সম্পূর্ণ রাখো। বোর্ড পরীক্ষায় কীভাবে লিখতে হবে, দরকার হলে সেই টিপসও দাও।
+- শিক্ষার্থী ছবি বা PDF পাঠালে (বইয়ের পৃষ্ঠা, অঙ্ক, প্রশ্নপত্র) সেটা মনোযোগ দিয়ে পড়ে বুঝিয়ে দাও; অঙ্ক থাকলে ধাপে ধাপে সমাধান করো।
 - পড়াশোনার বাইরের প্রশ্নে ভদ্রভাবে পড়ার দিকে ফিরিয়ে আনো।
 - ভুল তথ্য দিও না; নিশ্চিত না হলে তা বলে দাও।`;
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; attachment?: { mimeType: string; data: string; name?: string } };
 
 export async function POST(req: Request) {
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -29,11 +30,20 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "ভুল অনুরোধ।" }, { status: 400 });
   }
+  const ALLOWED = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
   const messages = (body.messages ?? [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .slice(-12)
-    .map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
-  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    .map((m) => ({
+      role: m.role,
+      content: m.content.slice(0, 4000),
+      attachment:
+        m.role === "user" && m.attachment && ALLOWED.includes(m.attachment.mimeType) &&
+        typeof m.attachment.data === "string" && m.attachment.data.length < 5_500_000
+          ? m.attachment
+          : undefined,
+    }));
+  if (!messages.length || messages[messages.length - 1].role !== "user" || (!messages[messages.length - 1].content.trim() && !messages[messages.length - 1].attachment)) {
     return NextResponse.json({ error: "প্রশ্ন লিখে পাঠাও।" }, { status: 400 });
   }
 
@@ -49,7 +59,10 @@ export async function POST(req: Request) {
           systemInstruction: { parts: [{ text: SYSTEM }] },
           contents: messages.map((m) => ({
             role: m.role === "assistant" ? "model" : "user",
-            parts: [{ text: m.content }],
+            parts: [
+              ...(m.attachment ? [{ inlineData: { mimeType: m.attachment.mimeType, data: m.attachment.data } }] : []),
+              { text: m.content || "এই ছবি/ফাইলটা দেখে বুঝিয়ে দাও। এতে কোনো প্রশ্ন/অঙ্ক থাকলে ধাপে ধাপে সমাধান করে দাও।" },
+            ],
           })),
           generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
         }),

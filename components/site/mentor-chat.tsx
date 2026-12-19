@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Bot, Send, User } from "lucide-react";
+import { Bot, Paperclip, Send, User, X } from "lucide-react";
 
-type Msg = { role: "user" | "assistant"; content: string };
+type Attachment = { mimeType: string; data: string; name: string; preview?: string };
+type Msg = { role: "user" | "assistant"; content: string; attachment?: Attachment };
 
 const SUGGESTIONS = [
   "ত্রিকোণমিতির sin²θ + cos²θ = 1 প্রমাণ করো",
@@ -18,6 +19,23 @@ export function MentorChat() {
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+  const [fileError, setFileError] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  function onFile(file: File | undefined) {
+    setFileError("");
+    if (!file) return;
+    const ok = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+    if (!ok.includes(file.type)) { setFileError("শুধু ছবি (PNG/JPG) বা PDF দেওয়া যাবে।"); return; }
+    if (file.size > 4 * 1024 * 1024) { setFileError("ফাইলটা বড় (সর্বোচ্চ 4MB)। ছোট করে আবার দাও।"); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result);
+      setAttachment({ mimeType: file.type, data: dataUrl.split(",")[1], name: file.name, preview: file.type.startsWith("image/") ? dataUrl : undefined });
+    };
+    reader.readAsDataURL(file);
+  }
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -26,10 +44,11 @@ export function MentorChat() {
 
   async function send(text: string) {
     const q = text.trim();
-    if (!q || loading) return;
-    const next: Msg[] = [...messages, { role: "user", content: q }];
+    if ((!q && !attachment) || loading) return;
+    const next: Msg[] = [...messages, { role: "user", content: q, attachment: attachment ?? undefined }];
     setMessages(next);
     setInput("");
+    setAttachment(null);
     setLoading(true);
     try {
       const res = await fetch("/api/mentor", {
@@ -55,6 +74,11 @@ export function MentorChat() {
               {m.role === "user" ? <User className="size-5" /> : <Bot className="size-5" />}
             </span>
             <div className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed md:text-base ${m.role === "user" ? "bg-brand text-white" : "bg-brand-soft/60 text-ink"}`}>
+              {m.attachment?.preview && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={m.attachment.preview} alt={m.attachment.name} className="mb-2 max-h-64 rounded-xl" />
+              )}
+              {m.attachment && !m.attachment.preview && <p className="mb-1 font-semibold">📄 {m.attachment.name}</p>}
               {m.content}
             </div>
           </div>
@@ -71,18 +95,35 @@ export function MentorChat() {
           ))}
         </div>
       )}
+      {attachment && (
+        <div className="flex items-center gap-3 border-t border-brand-100 px-4 pt-3">
+          {attachment.preview ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={attachment.preview} alt={attachment.name} className="h-14 w-14 rounded-lg object-cover" />
+          ) : (
+            <span className="text-2xl">📄</span>
+          )}
+          <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{attachment.name}</span>
+          <button type="button" onClick={() => setAttachment(null)} aria-label="ফাইল বাদ দাও" className="rounded-full p-1 text-ink-muted hover:bg-brand-soft"><X className="size-5" /></button>
+        </div>
+      )}
+      {fileError && <p className="border-t border-brand-100 px-4 pt-2 text-sm text-red-600">{fileError}</p>}
       <form
         className="flex gap-2 border-t border-brand-100 p-3"
         onSubmit={(e) => { e.preventDefault(); send(input); }}
       >
+        <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+        <button type="button" onClick={() => fileRef.current?.click()} aria-label="ছবি বা PDF যোগ করো" title="ছবি বা PDF যোগ করো" className="flex items-center rounded-xl border border-brand-200 px-3 py-3 text-brand hover:bg-brand-soft">
+          <Paperclip className="size-5" />
+        </button>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="তোমার প্রশ্ন লিখো… (যেমন: বীজগণিতের এই অঙ্কটা বুঝিয়ে দাও)"
+          placeholder="প্রশ্ন লিখো, বা পাশের বাটনে ছবি/PDF দাও…"
           className="flex-1 rounded-xl border border-brand-200 px-4 py-3 text-sm outline-none focus:border-brand md:text-base"
           maxLength={4000}
         />
-        <button type="submit" disabled={loading || !input.trim()} className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={loading || (!input.trim() && !attachment)} className="flex items-center gap-2 rounded-xl bg-brand px-4 py-3 font-semibold text-white disabled:opacity-50">
           <Send className="size-5" /> <span className="hidden sm:inline">পাঠাও</span>
         </button>
       </form>
