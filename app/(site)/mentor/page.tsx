@@ -10,7 +10,7 @@ export default function MentorPage() {
   return (
     <div className="container py-8">
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-2xl font-bold md:text-3xl">AI Mentor 🤖</h1>
+        <h1 className="text-2xl font-bold md:text-3xl">AI Mentor</h1>
         <p className="mt-1 text-ink-muted">
           গণিত, পদার্থ, ইংরেজি—যেকোনো SSC প্রশ্ন জিজ্ঞেস করো। AI শিক্ষক ধাপে ধাপে বুঝিয়ে উত্তর দেবেন।
         </p>
