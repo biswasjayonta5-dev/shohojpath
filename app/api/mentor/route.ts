@@ -37,24 +37,30 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "প্রশ্ন লিখে পাঠাও।" }, { status: 400 });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }],
-        })),
-        generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
-      }),
-    },
-  );
+  const models = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  let res: Response | null = null;
+  for (const model of models) {
+    res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: messages.map((m) => ({
+            role: m.role === "assistant" ? "model" : "user",
+            parts: [{ text: m.content }],
+          })),
+          generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
+        }),
+      },
+    );
+    if (res.ok) break;
+    console.error("mentor gemini error", model, res.status, await res.clone().text().catch(() => ""));
+    if (res.status === 400 || res.status === 401 || res.status === 403) break;
+  }
+  if (!res) return NextResponse.json({ error: "AI Mentor এই মুহূর্তে উত্তর দিতে পারছে না।" }, { status: 502 });
   if (!res.ok) {
-    console.error("mentor gemini error", res.status, await res.text().catch(() => ""));
     return NextResponse.json(
       { error: "AI Mentor এই মুহূর্তে উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করো।" },
       { status: 502 },
