@@ -1,13 +1,14 @@
-import { AVIJIT_PHOTO, JAYONTA_PHOTO } from "@/lib/instructor-data";
+import { AVIJIT_PHOTO, JAYONTA_PHOTO, JOY_PHOTO } from "@/lib/instructor-data";
 
 const INSTRUCTORS = [
   { name: "Jayonta Biswas", subtitle: "Student, University of Chittagong", photo: JAYONTA_PHOTO },
   { name: "Avijit Chakraborty", subtitle: "Student, Raozan college", photo: AVIJIT_PHOTO },
+  { name: "Joy Saha", subtitle: "Student, University of Chittagong", photo: JOY_PHOTO },
 ];
 
 export function InstructorCards() {
   return (
-    <div className="mx-auto grid max-w-3xl gap-6 sm:grid-cols-2">
+    <div className="mx-auto grid max-w-5xl gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {INSTRUCTORS.map((instructor) => (
         <article
           key={instructor.name}
