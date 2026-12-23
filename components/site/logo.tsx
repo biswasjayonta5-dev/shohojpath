@@ -13,10 +13,7 @@ export function Logo({ href = "/", className }: { href?: string; className?: str
   return (
     <Link href={href} className={cn("flex items-center gap-2.5", className)} aria-label="JayoVerse — হোম">
       <LogoMark />
-      <span className="flex flex-col leading-none">
-        <span className="text-xl font-bold text-brand">JayoVerse</span>
-        <span className="text-[10px] font-medium tracking-wider text-ink-soft">SSC প্রস্তুতি প্ল্যাটফর্ম</span>
-      </span>
+      <span className="text-xl font-bold text-brand">JayoVerse</span>
     </Link>
   );
 }
