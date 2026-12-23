@@ -76,7 +76,7 @@ export default async function HomePage() {
               <p className="mt-1 text-2xl font-bold leading-snug">SSC পূর্ণাঙ্গ প্রস্তুতি<br />নোট + মডেল টেস্ট + রুটিন</p>
             </div>
             <div className="p-5">
-              <h2 className="font-bold text-ink">সহজপাঠ SSC প্রস্তুতি প্যাকেজ</h2>
+              <h2 className="font-bold text-ink">JayoVerse SSC প্রস্তুতি প্যাকেজ</h2>
               <ul className="mt-3 grid grid-cols-2 gap-2">
                 {["১৪টি বিষয়ের নোট", "অধ্যায়ভিত্তিক PDF", "টাইমারসহ মডেল টেস্ট", "ব্যাখ্যাসহ উত্তর", "AI Study Planner", "দুর্বল টপিক বিশ্লেষণ"].map((f) => (
                   <li key={f} className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 px-2.5 py-1 text-xs font-medium text-ink">
@@ -254,7 +254,7 @@ export default async function HomePage() {
       {/* Why choose */}
       <section className="section">
         <div className="container">
-          <SectionTitle eyebrow="কেন সহজপাঠ" title="পড়াশোনা সহজ করতে যা যা আছে" />
+          <SectionTitle eyebrow="কেন JayoVerse" title="পড়াশোনা সহজ করতে যা যা আছে" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               { icon: BookOpenCheck, title: "সহজ বাংলায় ব্যাখ্যা", text: "বাংলা মাধ্যমের শিক্ষার্থীদের কথা ভেবে সহজ ভাষায় সাজানো কনটেন্ট।" },

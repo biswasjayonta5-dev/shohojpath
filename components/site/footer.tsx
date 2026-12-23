@@ -30,7 +30,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} সহজপাঠ (ShohojPath)। সর্বস্বত্ব সংরক্ষিত।</div>
+      <div className="border-t border-white/10 py-4 text-center text-xs text-white/50">© {new Date().getFullYear()} JayoVerse। সর্বস্বত্ব সংরক্ষিত।</div>
     </footer>
   );
 }

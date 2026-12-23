@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "দশম শ্রেণি ও SSC পরীক্ষার্থীদের জন্য বিষয়ভিত্তিক নোট, অনুশীলন ও অনলাইন পরীক্ষা। শেখা হোক সহজ, প্রস্তুতি হোক সম্পূর্ণ।",
   icons: { icon: "/icon.svg", apple: "/api/app-icon/192" },
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "ShohojPath", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "JayoVerse", statusBarStyle: "default" },
   openGraph: { siteName: SITE.name, locale: "bn_BD", type: "website" },
 };
 

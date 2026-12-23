@@ -1,6 +1,6 @@
 export const SITE = {
-  name: "সহজপাঠ",
-  nameEn: "ShohojPath",
+  name: "JayoVerse",
+  nameEn: "JayoVerse",
   tagline: "শেখা হোক সহজ, প্রস্তুতি হোক সম্পূর্ণ।",
   email: "support@shohojpath.example",
 };

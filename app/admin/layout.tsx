@@ -3,7 +3,7 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 
-export const metadata: Metadata = { title: { default: "অ্যাডমিন প্যানেল", template: "%s | অ্যাডমিন · সহজপাঠ" }, robots: { index: false } };
+export const metadata: Metadata = { title: { default: "অ্যাডমিন প্যানেল", template: "%s | অ্যাডমিন · JayoVerse" }, robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { profile } = await requireStaff();

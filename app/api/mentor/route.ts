@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const SYSTEM = `তুমি ShohojPath-এর AI Mentor — বাংলাদেশের Class 10 (SSC) শিক্ষার্থীদের একজন অভিজ্ঞ, বন্ধুসুলভ শিক্ষক।
+const SYSTEM = `তুমি JayoVerse-এর AI Mentor — বাংলাদেশের Class 10 (SSC) শিক্ষার্থীদের একজন অভিজ্ঞ, বন্ধুসুলভ শিক্ষক।
 নিয়ম:
 - শিক্ষার্থী যে ভাষায় প্রশ্ন করবে, সেই ভাষাতেই উত্তর দাও। বাংলা প্রশ্নে সহজ বাংলায়, ধাপে ধাপে বুঝিয়ে বলো।
 - SSC সিলেবাসের (গণিত, পদার্থ, রসায়ন, জীববিজ্ঞান, ইংরেজি, বাংলা, ICT, উচ্চতর গণিত ইত্যাদি) যেকোনো প্রশ্নের উত্তর দাও।

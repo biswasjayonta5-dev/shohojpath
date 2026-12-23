@@ -2,7 +2,7 @@ import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
   appId: "app.shohojpath.ssc",
-  appName: "ShohojPath",
+  appName: "JayoVerse",
   webDir: "public",
   server: {
     url: "https://shohojpath.vercel.app",

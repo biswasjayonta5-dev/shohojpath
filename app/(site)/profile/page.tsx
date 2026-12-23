@@ -58,7 +58,7 @@ export default async function ProfilePage() {
             <CardContent>
               <ActionForm action={submitTestimonialAction} resetOnSuccess className="space-y-3">
                 <Label htmlFor="body" className="sr-only">মতামত</Label>
-                <Textarea id="body" name="body" required minLength={10} maxLength={600} placeholder="সহজপাঠ তোমার পড়াশোনায় কীভাবে সাহায্য করেছে?" />
+                <Textarea id="body" name="body" required minLength={10} maxLength={600} placeholder="JayoVerse তোমার পড়াশোনায় কীভাবে সাহায্য করেছে?" />
                 <FieldError name="body" />
                 <SubmitButton variant="secondary">পাঠাও</SubmitButton>
               </ActionForm>

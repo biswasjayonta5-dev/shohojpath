@@ -1,4 +1,4 @@
-# সহজপাঠ (ShohojPath)
+# JayoVerse (formerly ShohojPath)
 
 **শেখা হোক সহজ, প্রস্তুতি হোক সম্পূর্ণ।**
 A Bengali-first online learning and examination platform for Class 10 / SSC students in Bangladesh.
