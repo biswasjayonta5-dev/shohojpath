@@ -18,6 +18,7 @@ export function Footer() {
             <li><Link className="hover:text-brand-light" href="/exams">পরীক্ষা</Link></li>
             <li><Link className="hover:text-brand-light" href="/planner">AI Study Planner</Link></li>
             <li><Link className="hover:text-brand-light" href="/notices">নোটিশ</Link></li>
+            <li><Link className="hover:text-brand-light" href="/instructors">Instructor Panel</Link></li>
             <li><Link className="hover:text-brand-light" href="/about">আমাদের সম্পর্কে</Link></li>
           </ul>
         </div>

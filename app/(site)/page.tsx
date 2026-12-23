@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SubjectIcon } from "@/components/site/subject-icon";
+import { InstructorPanel } from "@/components/site/instructor-panel";
 import { createClient as createAnonClient } from "@supabase/supabase-js";
 import { unstable_cache } from "next/cache";
 import { supabaseConfigured } from "@/lib/auth";
@@ -318,6 +319,9 @@ export default async function HomePage() {
           </div>
         </section>
       )}
+
+      {/* Instructor / Teacher Panel */}
+      <InstructorPanel />
 
       {/* CTA */}
       <section className="section">
