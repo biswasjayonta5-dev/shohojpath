@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Lightbulb, ListChecks, Lock, PenLine, Target } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, FileText, Lightbulb, ListChecks, PenLine, Target } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -42,8 +42,7 @@ export default async function ChapterPage({ params }: Props) {
     supabase.from("chapter_sections").select("*").eq("chapter_id", chapter.id).order("sort_order"),
     supabase.from("chapters").select("chapter_number, title").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
     supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("chapter_id", chapter.id).eq("is_published", true),
-    user ? supabase.from("study_materials").select("id, title, file_size, mime_type, created_at").eq("chapter_id", chapter.id).eq("is_published", true).order("created_at", { ascending: false })
-      : Promise.resolve({ data: null }),
+    supabase.from("study_materials").select("id, title, file_size, mime_type, created_at").eq("chapter_id", chapter.id).eq("is_published", true).order("created_at", { ascending: false }),
     user ? supabase.from("student_progress").select("status").eq("user_id", user.id).eq("chapter_id", chapter.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
 
@@ -142,9 +141,7 @@ export default async function ChapterPage({ params }: Props) {
 
           <Card className="p-5">
             <h2 className="mb-3 flex items-center gap-2 font-bold"><FileText className="size-4 text-brand" /> PDF নোট</h2>
-            {!user ? (
-              <p className="flex items-start gap-2 text-sm text-ink-muted"><Lock className="mt-0.5 size-4 shrink-0" /><span>নোট ডাউনলোড করতে <Link href={`/login?next=${path}`} className="font-semibold text-brand">লগইন করো</Link>।</span></p>
-            ) : !materials.data?.length ? (
+            {!materials.data?.length ? (
               <p className="text-sm text-ink-muted">এই অধ্যায়ের কোনো নোট এখনো আপলোড হয়নি।</p>
             ) : (
               <ul className="space-y-2">
