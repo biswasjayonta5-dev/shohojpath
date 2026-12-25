@@ -17,7 +17,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const supabase = await db();
   const { data: subjects } = await supabase.from("subjects").select("id, name").eq("is_published", true).order("sort_order");
   let q = supabase.from("exams").select("id, title, description, category, duration_minutes, question_count, total_marks, starts_at, ends_at, subjects(name)")
-    .eq("is_published", true).order("created_at", { ascending: false }).limit(100);
+    .eq("is_published", true).order("created_at", { ascending: true }).limit(300);
   if (sp.category && EXAM_CATEGORIES[sp.category]) q = q.eq("category", sp.category);
   if (sp.subject && /^[0-9a-f-]{36}$/i.test(sp.subject)) q = q.eq("subject_id", sp.subject);
   const { data: exams } = await q;

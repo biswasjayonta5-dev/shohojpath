@@ -27,7 +27,7 @@ export default async function SubjectPage({ params }: Props) {
 
   const [{ data: chapters }, { data: exams }, { data: materials }, progress] = await Promise.all([
     supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
-    supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(6),
+    supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: true }).limit(40),
     supabase.from("study_materials").select("id, title, file_name, file_size, is_important, created_at").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(12),
     user ? supabase.from("student_progress").select("chapter_id, status").eq("user_id", user.id) : Promise.resolve({ data: [] as { chapter_id: string; status: string }[] }),
   ]);
