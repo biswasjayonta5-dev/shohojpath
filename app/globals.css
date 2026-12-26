@@ -12,6 +12,10 @@
   }
 }
 
+/* AI Mentor maths (KaTeX): keep long equations scrollable, never overflowing the chat bubble */
+.katex-display { margin: 0.25rem 0; overflow-x: auto; overflow-y: hidden; padding: 0.15rem 0; }
+.katex { font-size: 1.05em; }
+
 @layer components {
   .section { @apply py-14 md:py-20; }
   .card-hover { @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift; }

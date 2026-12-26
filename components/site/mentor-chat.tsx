@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Bot, Paperclip, Send, User, X } from "lucide-react";
+import katex from "katex";
 
 type Attachment = { mimeType: string; data: string; name: string; preview?: string };
 type Msg = { role: "user" | "assistant"; content: string; attachment?: Attachment };
@@ -12,6 +13,61 @@ const SUGGESTIONS = [
   "নিউটনের দ্বিতীয় সূত্র উদাহরণসহ বুঝিয়ে দাও",
   "SSC গণিতে ভালো করার রুটিন বানিয়ে দাও",
 ];
+
+/** Render AI Mentor replies with proper maths: $...$ inline and $$...$$ display
+ *  LaTeX via KaTeX, so signs (√, ±, ≤, ×, ÷), fractions, powers, subscripts and
+ *  variables (x, θ, π) show correctly instead of raw broken text. Plain Bangla
+ *  text and **bold** are preserved; \(...\) / \[...\] delimiters are normalised. */
+function renderMath(tex: string, displayMode: boolean): string {
+  try {
+    return katex.renderToString(tex, { displayMode, throwOnError: false, strict: false, trust: false });
+  } catch {
+    return tex;
+  }
+}
+
+function renderPlain(text: string, keyPrefix: string) {
+  // **bold** segments inside ordinary text
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={`${keyPrefix}-${i}`}>{part.slice(2, -2)}</strong>
+    ) : (
+      <Fragment key={`${keyPrefix}-${i}`}>{part}</Fragment>
+    ),
+  );
+}
+
+export function MathText({ content }: { content: string }) {
+  const normalised = content
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_m, tex) => `$$${tex}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_m, tex) => `$${tex}$`)
+    .replace(/```(?:math|latex)\n?([\s\S]*?)```/g, (_m, tex) => `$$${tex}$$`);
+  const parts = normalised.split(/(\$\$[\s\S]*?\$\$|\$[^$\n]+?\$)/g);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (part.startsWith("$$") && part.endsWith("$$") && part.length > 4) {
+          return (
+            <span
+              key={i}
+              className="my-2 block overflow-x-auto py-1"
+              dangerouslySetInnerHTML={{ __html: renderMath(part.slice(2, -2).trim(), true) }}
+            />
+          );
+        }
+        if (part.startsWith("$") && part.endsWith("$") && part.length > 2) {
+          return (
+            <span
+              key={i}
+              dangerouslySetInnerHTML={{ __html: renderMath(part.slice(1, -1).trim(), false) }}
+            />
+          );
+        }
+        return <Fragment key={i}>{renderPlain(part, String(i))}</Fragment>;
+      })}
+    </>
+  );
+}
 
 export function MentorChat() {
   const [messages, setMessages] = useState<Msg[]>([
@@ -79,7 +135,7 @@ export function MentorChat() {
                 <img src={m.attachment.preview} alt={m.attachment.name} className="mb-2 max-h-64 rounded-xl" />
               )}
               {m.attachment && !m.attachment.preview && <p className="mb-1 font-semibold">📄 {m.attachment.name}</p>}
-              {m.content}
+              <MathText content={m.content} />
             </div>
           </div>
         ))}
