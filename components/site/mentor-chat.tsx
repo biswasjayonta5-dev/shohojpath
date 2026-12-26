@@ -39,6 +39,8 @@ function renderPlain(text: string, keyPrefix: string) {
 
 export function MathText({ content }: { content: string }) {
   const normalised = content
+    .replace(/^#{1,6}\s+(.+)$/gm, "**$1**")
+    .replace(/^-{3,}$/gm, "")
     .replace(/\\\[([\s\S]*?)\\\]/g, (_m, tex) => `$$${tex}$$`)
     .replace(/\\\(([\s\S]*?)\\\)/g, (_m, tex) => `$${tex}$`)
     .replace(/```(?:math|latex)\n?([\s\S]*?)```/g, (_m, tex) => `$$${tex}$$`);
