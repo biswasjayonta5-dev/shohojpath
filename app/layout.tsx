@@ -7,6 +7,7 @@ import "./globals.css";
 import { Toaster } from "sonner";
 import { SITE } from "@/lib/constants";
 import { siteUrl } from "@/lib/utils";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="skip-link">মূল কনটেন্টে যাও</a>
         {children}
         <Toaster position="top-center" richColors closeButton toastOptions={{ style: { fontFamily: '"Hind Siliguri", sans-serif' } }} />
+        <Analytics />
       </body>
     </html>
   );
