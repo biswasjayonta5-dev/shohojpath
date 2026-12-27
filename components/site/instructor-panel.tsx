@@ -1,11 +1,12 @@
-import { AVIJIT_PHOTO, JAYONTA_PHOTO, JOY_PHOTO, SHUVO_PHOTO, SOURAV_PHOTO } from "@/lib/instructor-data";
-
+// Photos are served as cached images via /api/instructor-photo/[slug];
+// inlining the base64 data URIs made the homepage ~840 KB (blank on slow
+// mobile connections).
 const INSTRUCTORS = [
-  { name: "Jayonta Biswas", subtitle: "Student, University of Chittagong", photo: JAYONTA_PHOTO },
-  { name: "Avijit Chakraborty", subtitle: "Student, Raozan college", photo: AVIJIT_PHOTO },
-  { name: "Joy Saha", subtitle: "Student, University of Chittagong", photo: JOY_PHOTO },
-  { name: "Sourav Chy", subtitle: "Student, City college", photo: SOURAV_PHOTO },
-  { name: "Shuvo Baidya", subtitle: "Student, University of Chittagong", photo: SHUVO_PHOTO },
+  { name: "Jayonta Biswas", subtitle: "Student, University of Chittagong", photo: "/api/instructor-photo/jayonta" },
+  { name: "Avijit Chakraborty", subtitle: "Student, Raozan college", photo: "/api/instructor-photo/avijit" },
+  { name: "Joy Saha", subtitle: "Student, University of Chittagong", photo: "/api/instructor-photo/joy" },
+  { name: "Sourav Chy", subtitle: "Student, City college", photo: "/api/instructor-photo/sourav" },
+  { name: "Shuvo Baidya", subtitle: "Student, University of Chittagong", photo: "/api/instructor-photo/shuvo" },
 ];
 
 export function InstructorCards() {

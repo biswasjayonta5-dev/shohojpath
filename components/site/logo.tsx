@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { LOGO_DATA_URI } from "@/lib/logo-data";
 
 export function LogoMark({ className }: { className?: string }) {
   return (
+    // Served as a cached image; inlining the base64 logo repeated ~17 KB
+    // in every page's HTML.
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={LOGO_DATA_URI} alt="" aria-hidden className={cn("size-9 rounded-[10px] object-cover", className)} />
+    <img src="/api/app-icon/96" alt="" aria-hidden width={36} height={36} className={cn("size-9 rounded-[10px] object-cover", className)} />
   );
 }
 
