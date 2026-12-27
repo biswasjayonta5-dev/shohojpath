@@ -27,8 +27,8 @@ async function rateLimit(action: string, max: number, windowSeconds: number) {
 const registerSchema = z.object({
   full_name: z.string().trim().min(3, "পূর্ণ নাম লেখো (কমপক্ষে ৩ অক্ষর)").max(120),
   email: z.string().trim().toLowerCase().email("সঠিক ইমেইল ঠিকানা লেখো"),
-  phone: z.string().transform(normalizePhone).refine((v) => PHONE.test(v), "সঠিক মোবাইল নম্বর লেখো (যেমন 01XXXXXXXXX)"),
-  school_name: z.string().trim().min(2, "স্কুলের নাম লেখো").max(160),
+  phone: z.string().optional().transform((v) => (v?.trim() ? normalizePhone(v) : "")).refine((v) => !v || PHONE.test(v), "সঠিক মোবাইল নম্বর লেখো (যেমন 01XXXXXXXXX)"),
+  school_name: z.string().trim().max(160).optional().default(""),
   password: z.string().min(8, "পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে").max(72)
     .regex(/[A-Za-z]/, "পাসওয়ার্ডে অন্তত একটি অক্ষর রাখো").regex(/\d/, "পাসওয়ার্ডে অন্তত একটি সংখ্যা রাখো"),
   confirm: z.string(),
@@ -42,11 +42,27 @@ export async function registerAction(_: ActionState, formData: FormData): Promis
 
   const admin = createAdminClient();
   if (admin) {
-    const { data: taken } = await admin.from("profiles").select("id").eq("phone", phone).maybeSingle();
+    const { data: taken } = phone ? await admin.from("profiles").select("id").eq("phone", phone).maybeSingle() : { data: null };
     if (taken) return fail("এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে।", { phone: "নম্বরটি ইতোমধ্যে ব্যবহৃত" });
   }
 
   const supabase = await createClient();
+  // Email confirmation mail often never arrives (free SMTP limits/spam), so
+  // create the account pre-confirmed via service role and log in at once.
+  if (admin) {
+    const { error: createError } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true,
+      user_metadata: { full_name, phone: phone || undefined, school_name: school_name || undefined },
+    });
+    if (createError) {
+      if (/already|exists/i.test(createError.message)) return fail("এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে। লগইন করো।", { email: "ইমেইলটি ইতোমধ্যে ব্যবহৃত" });
+      if (/database error/i.test(createError.message)) return fail("অ্যাকাউন্ট তৈরি করা যায়নি। মোবাইল নম্বরটি হয়তো আগেই ব্যবহৃত হয়েছে।");
+      return fail("অ্যাকাউন্ট তৈরি করা যায়নি। আবার চেষ্টা করো।");
+    }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    if (!signInError) redirect("/dashboard");
+    return done("অ্যাকাউন্ট তৈরি হয়েছে! এখন লগইন করো।");
+  }
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -88,7 +104,20 @@ export async function loginAction(_: ActionState, formData: FormData): Promise<A
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    if (/email not confirmed/i.test(error.message)) return fail("তোমার ইমেইল এখনো যাচাই করা হয়নি। ইনবক্সে পাঠানো লিংকটি দেখো।");
+    if (/email not confirmed/i.test(error.message)) {
+      // Students stuck waiting for a confirmation mail that never came:
+      // confirm the account server-side and retry the login once.
+      const admin = createAdminClient();
+      if (admin) {
+        const { data: prof } = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
+        if (prof?.id) {
+          await admin.auth.admin.updateUserById(prof.id, { email_confirm: true });
+          const { error: retryError } = await supabase.auth.signInWithPassword({ email, password });
+          if (!retryError) redirect(safeNext(next));
+        }
+      }
+      return fail("তোমার ইমেইল এখনো যাচাই করা হয়নি। আবার লগইন করে দেখো।");
+    }
     return generic;
   }
   redirect(safeNext(next));

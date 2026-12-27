@@ -79,14 +79,14 @@ export function RegisterForm() {
       {f("full_name", "পূর্ণ নাম", { autoComplete: "name", maxLength: 120, placeholder: "তোমার পূর্ণ নাম" })}
       <div className="grid gap-4 sm:grid-cols-2">
         {f("email", "ইমেইল", { type: "email", autoComplete: "email", placeholder: "you@example.com" })}
-        {f("phone", "মোবাইল নম্বর", { type: "tel", autoComplete: "tel", inputMode: "numeric", placeholder: "01XXXXXXXXX", maxLength: 14 })}
+        {f("phone", "মোবাইল নম্বর (ঐচ্ছিক)", { type: "tel", autoComplete: "tel", inputMode: "numeric", placeholder: "01XXXXXXXXX", maxLength: 14, required: false })}
       </div>
-      {f("school_name", "স্কুলের নাম", { maxLength: 160, placeholder: "তোমার স্কুলের নাম" })}
+      {f("school_name", "স্কুলের নাম (ঐচ্ছিক)", { maxLength: 160, placeholder: "তোমার স্কুলের নাম", required: false })}
       <div className="grid gap-4 sm:grid-cols-2">
         <div><Label htmlFor="password">পাসওয়ার্ড</Label><PasswordInput id="password" name="password" autoComplete="new-password" state={state} /><Err state={state} name="password" /></div>
         <div><Label htmlFor="confirm">পাসওয়ার্ড নিশ্চিত করো</Label><PasswordInput id="confirm" name="confirm" autoComplete="new-password" state={state} /><Err state={state} name="confirm" /></div>
       </div>
-      <p className="text-xs text-ink-soft">কমপক্ষে ৮ অক্ষর, অন্তত একটি অক্ষর ও একটি সংখ্যা। রেজিস্ট্রেশন করে তুমি আমাদের <Link href="/terms" className="text-brand underline">শর্তাবলি</Link> ও <Link href="/privacy" className="text-brand underline">গোপনীয়তা নীতি</Link> মেনে নিচ্ছ।</p>
+      <p className="text-xs text-ink-soft">কমপক্ষে ৮ অক্ষর, অন্তত একটি অক্ষর ও একটি সংখ্যা। ইমেইল যাচাইয়ের ঝামেলা নেই—রেজিস্ট্রেশন করলেই সরাসরি লগইন হয়ে যাবে। রেজিস্ট্রেশন করে তুমি আমাদের <Link href="/terms" className="text-brand underline">শর্তাবলি</Link> ও <Link href="/privacy" className="text-brand underline">গোপনীয়তা নীতি</Link> মেনে নিচ্ছ।</p>
       <Submit pending={pending}>অ্যাকাউন্ট তৈরি করো</Submit>
     </form>
   );
