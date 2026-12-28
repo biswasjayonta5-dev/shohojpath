@@ -39,7 +39,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
           </p>
           <p className="mt-1 text-xs text-ink-soft">{m.file_name} · {formatBytes(m.file_size)} · আপলোড {formatDate(m.created_at)}</p>
           {m.is_important && <Badge variant="warning" className="mt-2">শিক্ষকের পরামর্শ: গুরুত্বপূর্ণ</Badge>}
-          {m.description && <p className="mt-3 max-w-2xl text-ink-muted">{m.description}</p>}
+          {m.description && <p className="mt-3 max-w-2xl whitespace-pre-line text-ink-muted">{m.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {user && (
@@ -56,6 +56,8 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
           <p className="p-10 text-center text-ink-muted">ফাইলটি এই মুহূর্তে লোড করা যাচ্ছে না। পরে আবার চেষ্টা করো।</p>
         ) : m.mime_type === "application/pdf" ? (
           <iframe src={`${url}#view=FitH`} title={m.title} className="h-[78vh] w-full bg-white" />
+        ) : m.mime_type.startsWith("video/") ? (
+          <video src={url} controls playsInline preload="metadata" className="mx-auto max-h-[80vh] w-full bg-black" />
         ) : m.mime_type.startsWith("image/") ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={url} alt={m.title} className="mx-auto max-h-[80vh] w-auto" />
