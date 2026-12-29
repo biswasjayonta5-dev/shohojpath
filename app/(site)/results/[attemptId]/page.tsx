@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { RichText, StatCard } from "@/components/ui/misc";
 import { AccuracyBarChart, AnswerBreakdownChart, ScoreTrendChart } from "@/components/charts/charts";
+import { AiMarkingTrigger, AiRetryButton } from "@/components/exam/ai-marking";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { bn, cn, formatDate, formatDuration } from "@/lib/utils";
@@ -18,6 +19,9 @@ type RQ = {
   chapter_id: string | null; chapter_title: string | null; chapter_number: number | null; subject_name: string | null; subject_slug: string | null;
   options: { id: string; text: string }[]; selected: string[]; text_answer: string | null; answer_images?: string[];
   is_correct: boolean | null; marks_awarded: number | null; needs_review: boolean; feedback: string | null;
+  reviewed_by?: string | null; ai_status?: string; ai_marks?: number | null; ai_feedback?: string | null;
+  ai_part_marks?: { label: string; max: number; marks: number; feedback: string }[] | null;
+  ai_confidence?: number | null; ai_flagged?: boolean; ai_attempts?: number;
   correct_options: string[] | null; explanation: string | null; model_answer: string | null;
 };
 const LETTERS = ["ক", "খ", "গ", "ঘ", "ঙ", "চ", "ছ", "জ"];
@@ -108,6 +112,8 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
         <StatCard icon={Clock} label="ব্যয়িত সময়" value={formatDuration(r.time_spent_seconds)} hint={`নির্ধারিত ${bn(rv.exam.duration_minutes)} মিনিট`} />
       </div>
 
+      <AiMarkingTrigger attemptId={attemptId} items={cqQs.map((q) => ({ questionId: q.id, status: q.ai_status ?? "none", attempts: q.ai_attempts ?? 0 }))} />
+
       {cqQs.length > 0 && (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-2xl border border-brand-100 bg-white p-4">
@@ -117,8 +123,8 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
           </div>
           <div className="rounded-2xl border border-brand-100 bg-white p-4">
             <p className="text-sm font-semibold">সৃজনশীল প্রশ্ন (CQ) অংশ</p>
-            <p className="mt-1 text-2xl font-bold">{pendingCq > 0 ? "মূল্যায়নের অপেক্ষায়" : `${bn(sumGot(cqQs))} / ${bn(sumMarks(cqQs))}`}</p>
-            <p className="text-xs text-ink-soft">{bn(cqQs.length)}টি CQ · মোট {bn(sumMarks(cqQs))} নম্বর{pendingCq > 0 ? " · শিক্ষক নম্বর দিলে মোট নম্বর হালনাগাদ হবে" : ""}</p>
+            <p className="mt-1 text-2xl font-bold">{pendingCq > 0 ? (cqQs.some((q) => q.ai_status === "pending" || q.ai_status === "marking") ? "AI খাতা দেখছে…" : "মূল্যায়নের অপেক্ষায়") : `${bn(sumGot(cqQs))} / ${bn(sumMarks(cqQs))}`}</p>
+            <p className="text-xs text-ink-soft">{bn(cqQs.length)}টি CQ · মোট {bn(sumMarks(cqQs))} নম্বর{pendingCq > 0 ? " · AI/শিক্ষক নম্বর দিলে মোট নম্বর হালনাগাদ হবে" : cqQs.some((q) => q.ai_status === "done" && !q.reviewed_by) ? " · AI মূল্যায়নসহ" : ""}</p>
           </div>
         </div>
       )}
@@ -183,7 +189,12 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
                     {state === "right" && <Badge><CheckCircle2 className="size-3" /> সঠিক</Badge>}
                     {state === "wrong" && <Badge variant="danger"><XCircle className="size-3" /> ভুল</Badge>}
                     {state === "skip" && <Badge variant="outline">উত্তর দেওয়া হয়নি</Badge>}
-                    {state === "review" && <Badge variant="warning">মূল্যায়নের অপেক্ষায়</Badge>}
+                    {state === "review" && (q.ai_status === "failed"
+                      ? <Badge variant="warning">AI মূল্যায়ন হয়নি — শিক্ষক দেখবেন</Badge>
+                      : <Badge variant="warning">AI খাতা দেখছে…</Badge>)}
+                    {!objective && q.reviewed_by && <Badge>শিক্ষক মূল্যায়ন</Badge>}
+                    {!objective && !q.reviewed_by && q.ai_status === "done" && <Badge className="bg-sky-100 text-sky-800">AI মূল্যায়ন</Badge>}
+                    {!objective && q.ai_status === "blank" && <Badge variant="outline">উত্তর দেওয়া হয়নি</Badge>}
                     <span className="text-ink-soft">{q.marks_awarded != null ? bn(q.marks_awarded) : "—"}/{bn(q.marks)}</span>
                   </span>
                 </div>
@@ -221,7 +232,27 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
                     {!q.text_answer && !q.answer_images?.length && <p className="text-ink-muted">— (উত্তর দেওয়া হয়নি)</p>}
                   </div>
                 )}
-                {q.feedback && <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900"><strong>শিক্ষকের মন্তব্য:</strong> {q.feedback}</p>}
+                {!objective && (q.ai_status === "done" || q.ai_status === "blank") && (
+                  <div className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+                    <p className="font-semibold">AI মূল্যায়ন{q.ai_marks != null ? `: ${bn(q.ai_marks)}/${bn(q.marks)}` : ""}{q.reviewed_by ? " (শিক্ষকের নম্বরই চূড়ান্ত)" : ""}</p>
+                    {!!q.ai_part_marks?.length && (
+                      <ul className="mt-2 space-y-1.5">
+                        {q.ai_part_marks.map((part) => (
+                          <li key={part.label}><strong>{part.label}. {bn(part.marks)}/{bn(part.max)}</strong>{part.feedback ? ` — ${part.feedback}` : ""}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {q.ai_feedback && <p className="mt-2">{q.ai_feedback}</p>}
+                    {q.ai_flagged && !q.reviewed_by && <p className="mt-2 text-amber-800">ছবি/লেখা কিছুটা অস্পষ্ট ছিল, তাই এই মূল্যায়ন শিক্ষক আবার দেখতে পারেন — শিক্ষক নম্বর বদলালে মোট নম্বর হালনাগাদ হবে।</p>}
+                  </div>
+                )}
+                {!objective && q.ai_status === "failed" && !q.reviewed_by && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    <span>AI এই মুহূর্তে খাতা দেখতে পারেনি। তোমার উত্তর জমা আছে — শিক্ষক মূল্যায়ন করবেন।</span>
+                    {(q.ai_attempts ?? 0) < 2 && <AiRetryButton attemptId={attemptId} questionId={q.id} />}
+                  </div>
+                )}
+                {q.feedback && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950"><strong>শিক্ষকের মন্তব্য:</strong> {q.feedback}</p>}
                 {q.explanation && <div className="mt-3 rounded-lg border border-brand-100 p-3 text-sm"><p className="mb-1 flex items-center gap-1 font-semibold text-brand"><Lightbulb className="size-4" /> ব্যাখ্যা</p><RichText text={q.explanation} className="text-ink-muted" /></div>}
                 {q.model_answer && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-brand">নমুনা উত্তর (মডেল উত্তর) দেখো — নিজের উত্তরের সঙ্গে মিলিয়ে নাও</summary><RichText text={q.model_answer} className="mt-2 text-ink-muted" /></details>}
               </Card></li>

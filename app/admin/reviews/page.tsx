@@ -7,6 +7,7 @@ import { ActionForm, FieldError, SubmitButton } from "@/components/action-form";
 import { requireStaff } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { gradeAnswer } from "@/lib/actions/admin";
+import { AiRetryButton } from "@/components/exam/ai-marking";
 import { QUESTION_TYPES } from "@/lib/constants";
 import { bn, formatDate } from "@/lib/utils";
 
@@ -16,8 +17,9 @@ export default async function Reviews() {
   await requireStaff();
   const supabase = await db();
   const { data } = await supabase.from("student_answers")
-    .select("attempt_id, question_id, text_answer, answer_images, updated_at, exam_attempts!inner(exam_id, submitted_at, profiles(full_name, school_name), exams(title)), questions(body, type, model_answer, explanation)")
-    .eq("needs_review", true).order("updated_at", { ascending: true }).limit(50);
+    .select("attempt_id, question_id, text_answer, answer_images, updated_at, reviewed_by, ai_status, ai_marks, ai_feedback, ai_part_marks, ai_confidence, ai_flagged, ai_attempts, exam_attempts!inner(exam_id, submitted_at, profiles(full_name, school_name), exams(title)), questions(body, type, model_answer, explanation)")
+    .or("needs_review.eq.true,and(ai_status.eq.done,reviewed_by.is.null)")
+    .order("ai_flagged", { ascending: false }).order("updated_at", { ascending: true }).limit(50);
   const items = (data ?? []) as any[];
   const examIds = [...new Set(items.map((i) => i.exam_attempts.exam_id))];
   const { data: marks } = examIds.length ? await supabase.from("exam_questions").select("exam_id, question_id, marks").in("exam_id", examIds) : { data: [] };
@@ -30,8 +32,8 @@ export default async function Reviews() {
 
   return (
     <div className="max-w-4xl">
-      <PageHeader title="CQ উত্তর মূল্যায়ন" description="সৃজনশীল প্রশ্নের লেখা ও খাতার ছবি দেখে নম্বর ও মন্তব্য দিন। সব CQ মূল্যায়ন হলে শিক্ষার্থীর ফলাফল চূড়ান্ত হয়।" />
-      {!items.length ? <EmptyState icon={PenSquare} title="মূল্যায়নের অপেক্ষায় কোনো CQ উত্তর নেই" description="শিক্ষার্থী CQ উত্তর জমা দিলে এখানে দেখা যাবে।" /> : (
+      <PageHeader title="CQ উত্তর মূল্যায়ন" description="AI প্রথমে CQ খাতা কেটে নম্বর ও মন্তব্য দেয়। এখানে AI-এর মূল্যায়ন দেখে নিজে নম্বর দিলে শিক্ষকের নম্বরই চূড়ান্ত হয়। অস্পষ্ট ছবি/কম আত্মবিশ্বাসের মূল্যায়ন আগে দেখানো হয়।" />
+      {!items.length ? <EmptyState icon={PenSquare} title="দেখার মতো কোনো CQ উত্তর নেই" description="শিক্ষার্থী CQ উত্তর জমা দিলে AI মূল্যায়নসহ এখানে দেখা যাবে।" /> : (
         <ul className="space-y-4">
           {items.map((it) => {
             const max = maxOf(it.exam_attempts.exam_id, it.question_id);
@@ -43,6 +45,10 @@ export default async function Reviews() {
                   <span className="text-ink-soft">{it.exam_attempts.profiles?.school_name}</span>
                   <Badge variant="outline">{it.exam_attempts.exams?.title}</Badge>
                   <Badge variant="outline">{QUESTION_TYPES[it.questions?.type]}</Badge>
+                  {it.ai_status === "done" && <Badge className="bg-sky-100 text-sky-800">AI: {bn(it.ai_marks)}/{bn(max)}{it.ai_confidence != null ? ` · আত্মবিশ্বাস ${bn(Math.round(Number(it.ai_confidence) * 100))}%` : ""}</Badge>}
+                  {it.ai_flagged && <Badge variant="warning">অস্পষ্ট — শিক্ষক দেখুন</Badge>}
+                  {it.ai_status === "failed" && <Badge variant="warning">AI মূল্যায়ন হয়নি</Badge>}
+                  {(it.ai_status === "pending" || it.ai_status === "marking") && <Badge variant="warning">AI খাতা দেখছে…</Badge>}
                   <span className="ml-auto text-xs text-ink-soft">জমা: {formatDate(it.exam_attempts.submitted_at, true)}</span>
                 </div>
                 <p className="font-medium">প্রশ্ন: <span className="whitespace-pre-line font-normal">{it.questions?.body}</span></p>
@@ -61,13 +67,29 @@ export default async function Reviews() {
                     </ul>
                   )}
                 </div>
+                {it.ai_status === "done" && (
+                  <div className="mt-3 rounded-xl bg-sky-50 p-4 text-sm text-sky-950">
+                    <p className="font-semibold">AI মূল্যায়ন: {bn(it.ai_marks)}/{bn(max)}</p>
+                    {!!it.ai_part_marks?.length && (
+                      <ul className="mt-2 space-y-1.5">
+                        {it.ai_part_marks.map((part: any) => (
+                          <li key={part.label}><strong>{part.label}. {bn(part.marks)}/{bn(part.max)}</strong>{part.feedback ? ` — ${part.feedback}` : ""}</li>
+                        ))}
+                      </ul>
+                    )}
+                    {it.ai_feedback && <p className="mt-2">{it.ai_feedback}</p>}
+                  </div>
+                )}
+                <div className="mt-3">
+                  <AiRetryButton attemptId={it.attempt_id} questionId={it.question_id} force label="AI দিয়ে আবার মূল্যায়ন করো" />
+                </div>
                 {(it.questions?.model_answer || it.questions?.explanation) && (
                   <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-brand">নমুনা উত্তর / নির্দেশনা</summary>
                     <RichText text={[it.questions?.explanation, it.questions?.model_answer].filter(Boolean).join("\n\n")} className="mt-2 text-ink-muted" />
                   </details>
                 )}
                 <ActionForm action={gradeAnswer.bind(null, it.attempt_id, it.question_id)} className="mt-4 grid gap-3 sm:grid-cols-[160px_1fr_auto] sm:items-end">
-                  <div><Label htmlFor={`marks-${key}`}>নম্বর (সর্বোচ্চ {bn(max)})</Label><Input id={`marks-${key}`} name="marks" type="number" step="0.25" min={0} max={max} required /><FieldError name="marks" /></div>
+                  <div><Label htmlFor={`marks-${key}`}>নম্বর (সর্বোচ্চ {bn(max)})</Label><Input id={`marks-${key}`} name="marks" type="number" step="0.25" min={0} max={max} required defaultValue={it.ai_marks ?? undefined} /><FieldError name="marks" /></div>
                   <div><Label htmlFor={`fb-${key}`}>মন্তব্য (ঐচ্ছিক)</Label><Textarea id={`fb-${key}`} name="feedback" maxLength={2000} className="min-h-10" /></div>
                   <SubmitButton>সংরক্ষণ</SubmitButton>
                 </ActionForm>

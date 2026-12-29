@@ -297,7 +297,7 @@ export function ExamRunner({ data }: { data: AttemptPayload }) {
                   {uploading ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
                   {uploading ? "ছবি আপলোড হচ্ছে…" : a.images.length ? "আরও ছবি যোগ করো" : "ছবি আপলোড করো"}
                 </label>
-                <p className="mt-2 text-xs text-ink-soft">CQ শিক্ষক মূল্যায়ন করবেন — ফলাফলে “মূল্যায়নের অপেক্ষায়” দেখাবে।</p>
+                <p className="mt-2 text-xs text-ink-soft">জমা দেওয়ার পর AI এই খাতা কেটে নম্বর ও মন্তব্য দেবে। ভালো আলোতে সোজা করে ছবি তোলো, যাতে হাতের লেখা পরিষ্কার পড়া যায়।</p>
               </div>
             </div>
           )}
