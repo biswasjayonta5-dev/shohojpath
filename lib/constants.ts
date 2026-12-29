@@ -18,7 +18,7 @@ export const QUESTION_TYPES: Record<string, string> = {
   mcq_single: "MCQ (একটি সঠিক)",
   mcq_multi: "MCQ (একাধিক সঠিক)",
   short: "সংক্ষিপ্ত প্রশ্ন",
-  descriptive: "বর্ণনামূলক / সৃজনশীল",
+  descriptive: "সৃজনশীল প্রশ্ন (CQ)",
 };
 
 export const SUBJECT_GROUPS: Record<string, string> = {

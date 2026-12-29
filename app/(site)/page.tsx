@@ -22,7 +22,7 @@ const getHomeData = unstable_cache(async () => {
     const [stats, subjects, exams, notices, testimonials] = await Promise.all([
       supabase.rpc("public_stats"),
       supabase.from("subjects").select("id, name, slug, icon, student_group, description").eq("is_published", true).order("sort_order").limit(8),
-      supabase.from("exams").select("id, title, category, duration_minutes, total_marks, question_count, starts_at, subjects(name)").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
+      supabase.from("exams").select("id, title, category, duration_minutes, total_marks, question_count, mcq_count, cq_count, starts_at, subjects(name)").eq("is_published", true).order("created_at", { ascending: false }).limit(6),
       supabase.from("announcements").select("id, title, body, created_at, is_pinned").eq("is_published", true).order("is_pinned", { ascending: false }).order("created_at", { ascending: false }).limit(3),
       supabase.from("testimonials").select("id, name, school_name, body").eq("is_approved", true).order("created_at", { ascending: false }).limit(3),
     ]);
@@ -202,7 +202,7 @@ export default async function HomePage() {
                     <h3 className="font-bold text-ink">{exam.title}</h3>
                     <p className="mt-1 text-sm text-ink-soft">{exam.subjects?.name ?? "একাধিক বিষয়"}</p>
                     <p className="mt-4 text-sm font-semibold text-brand">
-                      {bn(exam.question_count)}টি প্রশ্ন · {bn(exam.total_marks)} নম্বর · {bn(exam.duration_minutes)} মিনিট
+                      MCQ {bn(exam.mcq_count ?? exam.question_count)}টি{exam.cq_count ? ` · CQ ${bn(exam.cq_count)}টি` : ""} · {bn(exam.total_marks)} নম্বর · {bn(exam.duration_minutes)} মিনিট
                     </p>
                     {exam.starts_at && <p className="mt-1 text-xs text-ink-soft">শুরু: {formatDate(exam.starts_at, true)}</p>}
                   </Card>

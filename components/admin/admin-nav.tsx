@@ -13,7 +13,7 @@ const ITEMS = [
   { href: "/admin/materials", label: "নোট ও PDF", icon: FileText },
   { href: "/admin/questions", label: "প্রশ্ন ব্যাংক", icon: ClipboardList },
   { href: "/admin/exams", label: "পরীক্ষা", icon: ClipboardCheck },
-  { href: "/admin/reviews", label: "লিখিত উত্তর মূল্যায়ন", icon: PenSquare },
+  { href: "/admin/reviews", label: "CQ উত্তর মূল্যায়ন", icon: PenSquare },
   { href: "/admin/reports", label: "পারফরম্যান্স রিপোর্ট", icon: BarChart3 },
   { href: "/admin/announcements", label: "নোটিশ", icon: Megaphone },
   { href: "/admin/students", label: "শিক্ষার্থী ও ভূমিকা", icon: Users, adminOnly: true },

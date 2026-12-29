@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "ফলাফল", robots: { index: f
 type RQ = {
   id: string; type: string; body: string; marks: number; topic: string | null;
   chapter_id: string | null; chapter_title: string | null; chapter_number: number | null; subject_name: string | null; subject_slug: string | null;
-  options: { id: string; text: string }[]; selected: string[]; text_answer: string | null;
+  options: { id: string; text: string }[]; selected: string[]; text_answer: string | null; answer_images?: string[];
   is_correct: boolean | null; marks_awarded: number | null; needs_review: boolean; feedback: string | null;
   correct_options: string[] | null; explanation: string | null; model_answer: string | null;
 };
@@ -46,6 +46,16 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
 
   const r = rv.result;
   const qs = rv.questions as RQ[];
+  const pendingCq = Number(r.pending_review_count ?? 0);
+  const mcqQs = qs.filter((q) => q.type === "mcq_single" || q.type === "mcq_multi");
+  const cqQs = qs.filter((q) => q.type !== "mcq_single" && q.type !== "mcq_multi");
+  const sumMarks = (list: RQ[]) => list.reduce((t, q) => t + Number(q.marks), 0);
+  const sumGot = (list: RQ[]) => list.reduce((t, q) => t + Math.max(0, Number(q.marks_awarded ?? 0)), 0);
+  const photoPaths = qs.flatMap((q) => q.answer_images ?? []);
+  const { data: signed } = photoPaths.length
+    ? await supabase.storage.from("cq-answers").createSignedUrls(photoPaths, 3600)
+    : { data: [] as { path: string; signedUrl: string }[] };
+  const photoUrl = new Map<string, string>((signed ?? []).flatMap((d) => (d.signedUrl ? [[d.path, d.signedUrl] as [string, string]] : [])));
   const pct = Number(r.percentage);
   const passed = pct >= Number(rv.exam.pass_percentage);
 
@@ -85,7 +95,9 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
         </div>
         <div className="text-left md:text-right">
           <p className="text-4xl font-bold">{bn(pct)}%</p>
-          <Badge className={passed ? "bg-white text-brand" : "bg-red-100 text-red-700"}>{passed ? "উত্তীর্ণ" : "আরও অনুশীলন দরকার"}</Badge>
+          {pendingCq > 0
+            ? <Badge className="bg-amber-100 text-amber-800">CQ মূল্যায়নের অপেক্ষায় ({bn(pendingCq)}টি)</Badge>
+            : <Badge className={passed ? "bg-white text-brand" : "bg-red-100 text-red-700"}>{passed ? "উত্তীর্ণ" : "আরও অনুশীলন দরকার"}</Badge>}
         </div>
       </div>
 
@@ -95,6 +107,21 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
         <StatCard icon={MinusCircle} label="উত্তর দেওয়া হয়নি" value={bn(r.unanswered_count)} />
         <StatCard icon={Clock} label="ব্যয়িত সময়" value={formatDuration(r.time_spent_seconds)} hint={`নির্ধারিত ${bn(rv.exam.duration_minutes)} মিনিট`} />
       </div>
+
+      {cqQs.length > 0 && (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border border-brand-100 bg-white p-4">
+            <p className="text-sm font-semibold">MCQ অংশ</p>
+            <p className="mt-1 text-2xl font-bold">{bn(sumGot(mcqQs))} / {bn(sumMarks(mcqQs))}</p>
+            <p className="text-xs text-ink-soft">{bn(mcqQs.length)}টি MCQ · সঠিক {bn(r.correct_count)} · ভুল {bn(r.incorrect_count)}</p>
+          </div>
+          <div className="rounded-2xl border border-brand-100 bg-white p-4">
+            <p className="text-sm font-semibold">সৃজনশীল প্রশ্ন (CQ) অংশ</p>
+            <p className="mt-1 text-2xl font-bold">{pendingCq > 0 ? "মূল্যায়নের অপেক্ষায়" : `${bn(sumGot(cqQs))} / ${bn(sumMarks(cqQs))}`}</p>
+            <p className="text-xs text-ink-soft">{bn(cqQs.length)}টি CQ · মোট {bn(sumMarks(cqQs))} নম্বর{pendingCq > 0 ? " · শিক্ষক নম্বর দিলে মোট নম্বর হালনাগাদ হবে" : ""}</p>
+          </div>
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card><CardHeader><CardTitle>উত্তরের বিশ্লেষণ</CardTitle></CardHeader><CardContent>
@@ -147,16 +174,16 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
         <ol className="space-y-4">
           {qs.map((q, i) => {
             const objective = q.type === "mcq_single" || q.type === "mcq_multi";
-            const state = q.needs_review ? "review" : objective ? (q.selected.length === 0 ? "skip" : q.is_correct ? "right" : "wrong") : (q.text_answer ? "written" : "skip");
+            const state = q.needs_review ? "review" : objective ? (q.selected.length === 0 ? "skip" : q.is_correct ? "right" : "wrong") : (q.text_answer || q.answer_images?.length ? "written" : "skip");
             return (
               <li key={q.id}><Card className={cn("p-5", state === "right" && "border-l-4 border-l-brand-light", state === "wrong" && "border-l-4 border-l-red-400")}>
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="font-semibold text-brand">প্রশ্ন {bn(i + 1)}{q.topic ? ` · ${q.topic}` : ""}</span>
+                  <span className="font-semibold text-brand">প্রশ্ন {bn(i + 1)} · {objective ? "MCQ" : "সৃজনশীল প্রশ্ন (CQ)"}{q.topic ? ` · ${q.topic}` : ""}</span>
                   <span className="flex items-center gap-2">
                     {state === "right" && <Badge><CheckCircle2 className="size-3" /> সঠিক</Badge>}
                     {state === "wrong" && <Badge variant="danger"><XCircle className="size-3" /> ভুল</Badge>}
                     {state === "skip" && <Badge variant="outline">উত্তর দেওয়া হয়নি</Badge>}
-                    {state === "review" && <Badge variant="warning">মূল্যায়নাধীন</Badge>}
+                    {state === "review" && <Badge variant="warning">মূল্যায়নের অপেক্ষায়</Badge>}
                     <span className="text-ink-soft">{q.marks_awarded != null ? bn(q.marks_awarded) : "—"}/{bn(q.marks)}</span>
                   </span>
                 </div>
@@ -178,13 +205,25 @@ export default async function ResultDetailPage({ params }: { params: Promise<{ a
                   </ul>
                 ) : (
                   <div className="mt-3 rounded-lg bg-brand-soft/60 p-3 text-sm">
-                    <p className="mb-1 font-semibold">তোমার উত্তর:</p>
-                    <p className="whitespace-pre-line text-ink-muted">{q.text_answer || "—"}</p>
+                    <p className="mb-1 font-semibold">তোমার জমা দেওয়া উত্তর:</p>
+                    {q.text_answer && <p className="whitespace-pre-line text-ink-muted">{q.text_answer}</p>}
+                    {!!q.answer_images?.length && (
+                      <ul className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        {q.answer_images.map((path, pi) => (
+                          <li key={path} className="overflow-hidden rounded-lg border border-brand-100 bg-white">
+                            {photoUrl.get(path)
+                              ? <a href={photoUrl.get(path)} target="_blank" rel="noreferrer"><img src={photoUrl.get(path)} alt={`CQ উত্তরের ছবি ${bn(pi + 1)}`} className="aspect-[3/4] w-full object-cover" /></a>
+                              : <div className="flex aspect-[3/4] items-center justify-center text-xs text-ink-soft">ছবি {bn(pi + 1)}</div>}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {!q.text_answer && !q.answer_images?.length && <p className="text-ink-muted">— (উত্তর দেওয়া হয়নি)</p>}
                   </div>
                 )}
                 {q.feedback && <p className="mt-3 rounded-lg bg-sky-50 p-3 text-sm text-sky-900"><strong>শিক্ষকের মন্তব্য:</strong> {q.feedback}</p>}
                 {q.explanation && <div className="mt-3 rounded-lg border border-brand-100 p-3 text-sm"><p className="mb-1 flex items-center gap-1 font-semibold text-brand"><Lightbulb className="size-4" /> ব্যাখ্যা</p><RichText text={q.explanation} className="text-ink-muted" /></div>}
-                {q.model_answer && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-brand">নমুনা উত্তর দেখো</summary><RichText text={q.model_answer} className="mt-2 text-ink-muted" /></details>}
+                {q.model_answer && <details className="mt-3 text-sm"><summary className="cursor-pointer font-semibold text-brand">নমুনা উত্তর (মডেল উত্তর) দেখো — নিজের উত্তরের সঙ্গে মিলিয়ে নাও</summary><RichText text={q.model_answer} className="mt-2 text-ink-muted" /></details>}
               </Card></li>
             );
           })}

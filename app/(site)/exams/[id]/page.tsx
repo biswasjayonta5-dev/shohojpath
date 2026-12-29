@@ -54,7 +54,7 @@ export default async function ExamDetailPage({ params }: Props) {
       {exam.description && <p className="mt-2 text-ink-muted">{exam.description}</p>}
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Info icon={ListChecks} label="প্রশ্ন" value={`${bn(exam.question_count)}টি`} />
+        <Info icon={ListChecks} label="প্রশ্ন" value={`MCQ ${bn(exam.mcq_count ?? exam.question_count)}টি${exam.cq_count ? ` · CQ ${bn(exam.cq_count)}টি` : ""}`} />
         <Info icon={Trophy} label="মোট নম্বর" value={bn(exam.total_marks)} />
         <Info icon={Clock} label="সময়" value={`${bn(exam.duration_minutes)} মিনিট`} />
         <Info icon={MinusCircle} label="নেগেটিভ মার্কিং" value={Number(exam.negative_marking) > 0 ? `ভুলে −${bn(exam.negative_marking)}` : "নেই"} />
@@ -72,6 +72,7 @@ export default async function ExamDetailPage({ params }: Props) {
         <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-muted">
           <li>পরীক্ষা শুরু করলে টাইমার চালু হবে; পেজ বন্ধ করলেও সময় চলতে থাকবে।</li>
           <li>প্রতিটি উত্তর স্বয়ংক্রিয়ভাবে সংরক্ষণ হয়। সময় শেষ হলে পরীক্ষা নিজে থেকে জমা হয়ে যাবে।</li>
+          {exam.cq_count > 0 && <li>সৃজনশীল প্রশ্নের (CQ) উত্তর এখানে লিখে অথবা খাতায় লিখে ছবি তুলে আপলোড করে জমা দিতে পারবে (প্রতিটি CQ {bn(10)} নম্বর, {bn(10)} মিনিট)। CQ শিক্ষক মূল্যায়ন করবেন; MCQ-এর ফলাফল জমা দেওয়ার পরপরই দেখা যাবে।</li>}
           <li>মোট {bn(exam.max_attempts)} বার অংশ নেওয়া যাবে{user ? ` (তুমি ${bn(used)} বার নিয়েছ)` : ""}।</li>
         </ul>
         <div className="mt-6">

@@ -16,8 +16,8 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const supabase = await db();
   const { data: subjects } = await supabase.from("subjects").select("id, name").eq("is_published", true).order("sort_order");
-  let q = supabase.from("exams").select("id, title, description, category, duration_minutes, question_count, total_marks, starts_at, ends_at, subjects(name)")
-    .eq("is_published", true).order("created_at", { ascending: true }).limit(300);
+  let q = supabase.from("exams").select("id, title, description, category, duration_minutes, question_count, mcq_count, cq_count, total_marks, starts_at, ends_at, subjects(name)")
+    .eq("is_published", true).order("created_at", { ascending: true }).limit(500);
   if (sp.category && EXAM_CATEGORIES[sp.category]) q = q.eq("category", sp.category);
   if (sp.subject && /^[0-9a-f-]{36}$/i.test(sp.subject)) q = q.eq("subject_id", sp.subject);
   const { data: exams } = await q;
@@ -25,7 +25,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="container py-10">
-      <PageHeader title="অনলাইন পরীক্ষা" description="টাইমারসহ পরীক্ষা দাও, জমা দেওয়ার পর ফলাফল ও বিশ্লেষণ দেখো।" />
+      <PageHeader title="অনলাইন পরীক্ষা" description="MCQ + সৃজনশীল প্রশ্ন (CQ) — টাইমারসহ পরীক্ষা দাও, CQ লিখে বা খাতার ছবি তুলে জমা দাও।" />
       <form className="mb-6 grid gap-2 rounded-2xl border border-brand-100 p-3 sm:grid-cols-[1fr_1fr_auto]" action="/exams">
         <label htmlFor="category" className="sr-only">ধরন</label>
         <Select id="category" name="category" defaultValue={sp.category ?? ""}>
@@ -55,7 +55,7 @@ export default async function ExamsPage({ searchParams }: { searchParams: Promis
                 <h2 className="mt-3 font-bold">{e.title}</h2>
                 {e.subjects?.name && <p className="text-sm text-ink-soft">{e.subjects.name}</p>}
                 <div className="mt-auto flex flex-wrap gap-x-4 gap-y-1 pt-4 text-xs text-ink-muted">
-                  <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" />{bn(e.question_count)} প্রশ্ন · {bn(e.total_marks)} নম্বর</span>
+                  <span className="inline-flex items-center gap-1"><ListChecks className="size-3.5" />MCQ {bn(e.mcq_count ?? e.question_count)}টি{e.cq_count ? ` · CQ ${bn(e.cq_count)}টি` : ""} · {bn(e.total_marks)} নম্বর</span>
                   <span className="inline-flex items-center gap-1"><Clock className="size-3.5" />{bn(e.duration_minutes)} মিনিট</span>
                   {upcoming && <span className="inline-flex items-center gap-1"><CalendarClock className="size-3.5" />{formatDate(e.starts_at, true)}</span>}
                 </div>

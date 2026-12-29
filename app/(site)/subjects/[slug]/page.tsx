@@ -27,7 +27,7 @@ export default async function SubjectPage({ params }: Props) {
 
   const [{ data: chapters }, { data: exams }, { data: materials }, progress] = await Promise.all([
     supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
-    supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: true }).limit(40),
+    supabase.from("exams").select("id, title, category, duration_minutes, question_count, mcq_count, cq_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: true }).limit(40),
     supabase.from("study_materials").select("id, title, file_name, file_size, is_important, created_at").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(12),
     user ? supabase.from("student_progress").select("chapter_id, status").eq("user_id", user.id) : Promise.resolve({ data: [] as { chapter_id: string; status: string }[] }),
   ]);
@@ -109,7 +109,7 @@ export default async function SubjectPage({ params }: Props) {
                   <Link href={`/exams/${e.id}`} className="block rounded-xl border border-brand-100 p-4 hover:bg-brand-soft">
                     <Badge variant="outline">{EXAM_CATEGORIES[e.category]}</Badge>
                     <p className="mt-2 font-semibold">{e.title}</p>
-                    <p className="text-xs text-ink-soft">{bn(e.question_count)}টি প্রশ্ন · {bn(e.duration_minutes)} মিনিট</p>
+                    <p className="text-xs text-ink-soft">MCQ {bn(e.mcq_count ?? e.question_count)}টি{e.cq_count ? ` · CQ ${bn(e.cq_count)}টি` : ""} · {bn(e.duration_minutes)} মিনিট</p>
                   </Link>
                 </li>
               ))}

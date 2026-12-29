@@ -41,7 +41,7 @@ export default async function ChapterPage({ params }: Props) {
   const [{ data: sections }, { data: siblings }, { data: exams }, materials, progress] = await Promise.all([
     supabase.from("chapter_sections").select("*").eq("chapter_id", chapter.id).order("sort_order"),
     supabase.from("chapters").select("chapter_number, title").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
-    supabase.from("exams").select("id, title, category, duration_minutes, question_count").eq("chapter_id", chapter.id).eq("is_published", true),
+    supabase.from("exams").select("id, title, category, duration_minutes, question_count, mcq_count, cq_count").eq("chapter_id", chapter.id).eq("is_published", true),
     supabase.from("study_materials").select("id, title, file_size, mime_type, created_at").eq("chapter_id", chapter.id).eq("is_published", true).order("created_at", { ascending: false }),
     user ? supabase.from("student_progress").select("status").eq("user_id", user.id).eq("chapter_id", chapter.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
@@ -162,7 +162,7 @@ export default async function ChapterPage({ params }: Props) {
                 {exams.map((e) => (
                   <li key={e.id}><Link href={`/exams/${e.id}`} className="block rounded-lg p-2 text-sm hover:bg-brand-soft">
                     <span className="font-medium">{e.title}</span>
-                    <span className="block text-xs text-ink-soft">{EXAM_CATEGORIES[e.category]} · {bn(e.question_count)}টি প্রশ্ন · {bn(e.duration_minutes)} মিনিট</span>
+                    <span className="block text-xs text-ink-soft">{EXAM_CATEGORIES[e.category]} · MCQ {bn(e.mcq_count ?? e.question_count)}টি{e.cq_count ? ` · CQ ${bn(e.cq_count)}টি` : ""} · {bn(e.duration_minutes)} মিনিট</span>
                   </Link></li>
                 ))}
               </ul>
