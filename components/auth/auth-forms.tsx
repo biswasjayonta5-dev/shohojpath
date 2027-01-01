@@ -17,11 +17,11 @@ function FormAlert({ state }: { state: ActionState }) {
   return <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{state.error}</div>;
 }
 
-function PasswordInput({ id, name, autoComplete, state }: { id: string; name: string; autoComplete: string; state: ActionState }) {
+function PasswordInput({ id, name, autoComplete, state, minLength = 8 }: { id: string; name: string; autoComplete: string; state: ActionState; minLength?: number }) {
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input id={id} name={name} type={show ? "text" : "password"} autoComplete={autoComplete} required minLength={name === "password" && autoComplete === "current-password" ? 1 : 8} maxLength={72}
+      <Input id={id} name={name} type={show ? "text" : "password"} autoComplete={autoComplete} required minLength={minLength} maxLength={72}
         aria-invalid={Boolean(state?.fieldErrors?.[name])} aria-describedby={`${name}-error`} className="pr-10" />
       <button type="button" onClick={() => setShow((s) => !s)} className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-ink-soft hover:text-brand" aria-label={show ? "পাসওয়ার্ড লুকাও" : "পাসওয়ার্ড দেখাও"}>
         {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -46,8 +46,9 @@ export function LoginForm({ next }: { next?: string }) {
         <Err state={state} name="identifier" />
       </div>
       <div>
-        <div className="flex items-center justify-between"><Label htmlFor="password">পাসওয়ার্ড</Label><Link href="/forgot-password" className="mb-1.5 text-xs font-semibold text-brand hover:underline">পাসওয়ার্ড ভুলে গেছ?</Link></div>
-        <PasswordInput id="password" name="password" autoComplete="current-password" state={state} />
+        <Label htmlFor="password">পাসওয়ার্ড</Label>
+        <PasswordInput id="password" name="password" autoComplete="current-password" state={state} minLength={1} />
+        <p className="mt-1 text-xs text-ink-soft">শিক্ষার্থীদের জন্য যেকোনো পাসওয়ার্ডেই লগইন হবে — মনে রাখার ঝামেলা নেই। নতুন ইমেইল হলে অ্যাকাউন্ট নিজে নিজেই তৈরি হয়ে যাবে।</p>
         <Err state={state} name="password" />
       </div>
       <Submit pending={pending}>লগইন</Submit>
@@ -83,10 +84,10 @@ export function RegisterForm() {
       </div>
       {f("school_name", "স্কুলের নাম (ঐচ্ছিক)", { maxLength: 160, placeholder: "তোমার স্কুলের নাম", required: false })}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><Label htmlFor="password">পাসওয়ার্ড</Label><PasswordInput id="password" name="password" autoComplete="new-password" state={state} /><Err state={state} name="password" /></div>
-        <div><Label htmlFor="confirm">পাসওয়ার্ড নিশ্চিত করো</Label><PasswordInput id="confirm" name="confirm" autoComplete="new-password" state={state} /><Err state={state} name="confirm" /></div>
+        <div><Label htmlFor="password">পাসওয়ার্ড (যেকোনো)</Label><PasswordInput id="password" name="password" autoComplete="new-password" state={state} minLength={1} /><Err state={state} name="password" /></div>
+        <div><Label htmlFor="confirm">পাসওয়ার্ড নিশ্চিত করো</Label><PasswordInput id="confirm" name="confirm" autoComplete="new-password" state={state} minLength={1} /><Err state={state} name="confirm" /></div>
       </div>
-      <p className="text-xs text-ink-soft">কমপক্ষে ৮ অক্ষর, অন্তত একটি অক্ষর ও একটি সংখ্যা। ইমেইল যাচাইয়ের ঝামেলা নেই—রেজিস্ট্রেশন করলেই সরাসরি লগইন হয়ে যাবে। রেজিস্ট্রেশন করে তুমি আমাদের <Link href="/terms" className="text-brand underline">শর্তাবলি</Link> ও <Link href="/privacy" className="text-brand underline">গোপনীয়তা নীতি</Link> মেনে নিচ্ছ।</p>
+      <p className="text-xs text-ink-soft">যেকোনো পাসওয়ার্ড দিলেই হবে, ইমেইল যাচাইয়ের ঝামেলা নেই—রেজিস্ট্রেশন করলেই সরাসরি লগইন হয়ে যাবে। পরেও যেকোনো পাসওয়ার্ডে লগইন করা যাবে। রেজিস্ট্রেশন করে তুমি আমাদের <Link href="/terms" className="text-brand underline">শর্তাবলি</Link> ও <Link href="/privacy" className="text-brand underline">গোপনীয়তা নীতি</Link> মেনে নিচ্ছ।</p>
       <Submit pending={pending}>অ্যাকাউন্ট তৈরি করো</Submit>
     </form>
   );
