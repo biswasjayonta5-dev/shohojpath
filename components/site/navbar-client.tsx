@@ -90,6 +90,35 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
           </Button>
         </div>
       </nav>
+      {/* Mobile top quick links: PDF, Premium PDF, Login */}
+      <div className="border-t border-brand-50 bg-white lg:hidden">
+        <ul className="container grid grid-cols-3 gap-2 py-2" aria-label="দ্রুত লিংক">
+          <li>
+            <Link href="/materials" aria-current={isActive("/materials") ? "page" : undefined}
+              className={cn("flex items-center justify-center gap-1.5 rounded-full px-2 py-2 text-sm font-semibold",
+                isActive("/materials") ? "bg-brand text-white" : "bg-brand-soft text-brand")}>
+              <BookOpen className="size-4 shrink-0" aria-hidden />PDF
+            </Link>
+          </li>
+          <li>
+            <Link href="/premium" aria-current={isActive("/premium") ? "page" : undefined}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-amber-400 px-2 py-2 text-sm font-bold text-amber-950">
+              <Crown className="size-4 shrink-0" aria-hidden />Premium PDF
+            </Link>
+          </li>
+          <li>
+            {user ? (
+              <Link href="/dashboard" className="flex items-center justify-center gap-1.5 rounded-full bg-brand px-2 py-2 text-sm font-semibold text-white">
+                <LayoutDashboard className="size-4 shrink-0" aria-hidden />ড্যাশবোর্ড
+              </Link>
+            ) : (
+              <Link href="/login" className="flex items-center justify-center gap-1.5 rounded-full bg-brand px-2 py-2 text-sm font-semibold text-white">
+                <User className="size-4 shrink-0" aria-hidden />লগইন
+              </Link>
+            )}
+          </li>
+        </ul>
+      </div>
       {open && (
         <div id="mobile-nav" className="border-t border-brand-100 bg-white lg:hidden">
           <ul className="container flex flex-col py-2">
