@@ -1,13 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { BookOpen, CheckCircle2, Clock, Crown, FileText, Lock, MessageCircle } from "lucide-react";
+import { BookOpen, CheckCircle2, Crown, FileText, KeyRound, Lock, MessageCircle } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/misc";
 import { db } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { getPremiumSettings, premiumPrice } from "@/lib/premium";
+import { premiumPasswordIsSet } from "@/lib/premium";
 import { bn, cn, formatBytes, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -32,25 +32,21 @@ export default async function PremiumPage() {
   // Only public catalogue fields are selected: premium files stay locked
   // in storage for non-staff, and nothing about the file itself is exposed.
   const { user } = await getSession();
-  const settings = await getPremiumSettings(supabase);
+  const passwordSet = await premiumPasswordIsSet(supabase);
   const { data: materials } = await supabase
     .from("study_materials")
-    .select("id, title, description, file_size, mime_type, premium_price, created_at, subjects(name, slug)")
+    .select("id, title, description, file_size, mime_type, created_at, subjects(name, slug)")
     .eq("is_published", true)
     .eq("is_premium", true)
     .order("created_at", { ascending: false })
     .limit(100);
   const items = (materials ?? []) as any[];
-  // Per-student state: unlocked books and pending payment requests.
+  // Per-student state: which premium books this account has unlocked.
   const entitled = new Set<string>();
-  const pending = new Set<string>();
   if (user && items.length) {
-    const [{ data: ents }, { data: reqs }] = await Promise.all([
-      supabase.from("premium_entitlements").select("material_id").eq("user_id", user.id),
-      supabase.from("premium_payment_requests").select("material_id").eq("user_id", user.id).eq("status", "pending"),
-    ]);
+    const { data: ents } = await supabase
+      .from("premium_entitlements").select("material_id").eq("user_id", user.id);
     (ents ?? []).forEach((e: any) => entitled.add(e.material_id));
-    (reqs ?? []).forEach((r: any) => pending.add(r.material_id));
   }
 
   return (
@@ -66,9 +62,9 @@ export default async function PremiumPage() {
           <h1 className="mt-4 text-3xl font-bold md:text-4xl">Premium PDF বই</h1>
           <p className="mt-3 leading-relaxed text-white/90">
             বিষয়ভিত্তিক পূর্ণাঙ্গ প্র্যাকটিস বই ও বিশেষ PDF এখন Premium-এ।
-            {settings.ready
-              ? " পছন্দের বইটিতে ক্লিক করে বিকাশে Send Money করে নম্বরটি জানিয়ে দাও — যাচাই করে অনুমোদন দিলেই বইটি তোমার অ্যাকাউন্টে খুলে যাবে।"
-              : " পেমেন্ট শীঘ্রই আসছে — ততক্ষণে পছন্দের বইটি পেতে আমাদের Facebook পেজে মেসেজ করো।"}
+            {passwordSet
+              ? " পছন্দের বইটিতে ক্লিক করে Premium পাসওয়ার্ড দিলেই বইটি তোমার অ্যাকাউন্টে খুলে যাবে। পাসওয়ার্ড পেতে আমাদের Facebook পেজে মেসেজ করো।"
+              : " Premium পাসওয়ার্ড শীঘ্রই আসছে — ততক্ষণে পছন্দের বইটি পেতে আমাদের Facebook পেজে মেসেজ করো।"}
           </p>
           <p className="mt-2 leading-relaxed text-white/90">
             আর যা ফ্রি ছিল, তা ফ্রিই থাকবে — ফ্রি নোট, ফ্রি বই ও পরীক্ষা আগের মতোই সবার জন্য খোলা।
@@ -149,29 +145,18 @@ export default async function PremiumPage() {
                     <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                       <CheckCircle2 className="size-4" aria-hidden /> তোমার জন্য খোলা আছে
                     </p>
-                  ) : pending.has(m.id) ? (
-                    <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-amber-700">
-                      <Clock className="size-4" aria-hidden /> পেমেন্ট যাচাই করা হচ্ছে
-                    </p>
                   ) : (
                     <p className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-amber-700">
-                      <Lock className="size-4" aria-hidden /> Premium — লক করা আছে
-                      {settings.ready && premiumPrice(m.premium_price, settings) ? (
-                        <span className="ml-1 text-base font-bold text-ink">৳{bn(premiumPrice(m.premium_price, settings)!)}</span>
-                      ) : null}
+                      <Lock className="size-4" aria-hidden /> Premium — পাসওয়ার্ড দিয়ে খুলতে হবে
                     </p>
                   )}
                   {entitled.has(m.id) ? (
                     <Link href={`/materials/${m.id}`} className={cn(buttonVariants(), "mt-4 w-full")}>
                       <BookOpen /> বইটি পড়ো / ডাউনলোড করো
                     </Link>
-                  ) : pending.has(m.id) ? (
-                    <Link href={`/materials/${m.id}`} className={cn(buttonVariants({ variant: "outline" }), "mt-4 w-full")}>
-                      <Clock /> অবস্থা দেখো
-                    </Link>
-                  ) : settings.ready && premiumPrice(m.premium_price, settings) ? (
+                  ) : passwordSet ? (
                     <Link href={`/materials/${m.id}`} className={cn(buttonVariants(), "mt-4 w-full")}>
-                      <Crown /> বিকাশে কিনে খুলো
+                      <KeyRound /> পাসওয়ার্ড দিয়ে খুলো
                     </Link>
                   ) : (
                     <a href={FACEBOOK_URL} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants(), "mt-4 w-full")}>

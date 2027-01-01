@@ -173,7 +173,7 @@ export async function createMaterialRecord(fd: FormData): Promise<ActionState> {
 
 export async function updateMaterial(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase } = await staff();
-  const p = parse(z.object({ title: z.string().trim().min(1).max(200), description: text(1000), chapter_id: optUuid, is_important: bool, is_premium: bool, is_published: bool, premium_price: z.preprocess((v) => (typeof v === "string" && v.trim() === "" ? null : v), z.coerce.number().positive().max(100000).nullable()).optional() }), fd);
+  const p = parse(z.object({ title: z.string().trim().min(1).max(200), description: text(1000), chapter_id: optUuid, is_important: bool, is_premium: bool, is_published: bool }), fd);
   if (!p.success) return invalid(p.error.issues);
   const { error } = await supabase.from("study_materials").update(p.data).eq("id", id);
   if (error) return fail(dbErrorMessage(error.message));
