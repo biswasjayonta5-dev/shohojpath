@@ -33,7 +33,7 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "ভুল অনুরোধ।" }, { status: 400 });
   }
-  const ALLOWED = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+  const ALLOWED = ["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif", "application/pdf"];
   const messages = (body.messages ?? [])
     .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
     .slice(-12)
@@ -46,6 +46,13 @@ export async function POST(req: Request) {
           ? m.attachment
           : undefined,
     }));
+  const rawLast = (body.messages ?? []).filter((m) => m && m.role === "user").pop();
+  if (rawLast?.attachment && !messages[messages.length - 1]?.attachment) {
+    return NextResponse.json(
+      { error: "ছবি/ফাইলটা বেশি বড় বা এই ধরনের ফাইল চলবে না। ছবি তুলে আবার পাঠাও।" },
+      { status: 400 },
+    );
+  }
   if (!messages.length || messages[messages.length - 1].role !== "user" || (!messages[messages.length - 1].content.trim() && !messages[messages.length - 1].attachment)) {
     return NextResponse.json({ error: "প্রশ্ন লিখে পাঠাও।" }, { status: 400 });
   }
@@ -77,10 +84,14 @@ export async function POST(req: Request) {
   }
   if (!res) return NextResponse.json({ error: "AI Mentor এই মুহূর্তে উত্তর দিতে পারছে না।" }, { status: 502 });
   if (!res.ok) {
-    return NextResponse.json(
-      { error: "AI Mentor এই মুহূর্তে উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করো।" },
-      { status: 502 },
-    );
+    const hasAttachment = messages.some((m) => m.attachment);
+    const error =
+      res.status === 429
+        ? "AI Mentor এখন ব্যস্ত (অনেক প্রশ্ন আসছে)। ১ মিনিট পরে আবার পাঠাও।"
+        : hasAttachment && res.status === 400
+          ? "ছবিটা পড়া যাচ্ছে না। আলোতে সোজা করে আবার ছবি তুলে পাঠাও, লেখা যেন স্পষ্ট দেখা যায়।"
+          : "AI Mentor এই মুহূর্তে উত্তর দিতে পারছে না। একটু পরে আবার চেষ্টা করো।";
+    return NextResponse.json({ error }, { status: 502 });
   }
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text ?? "").join("").trim();
