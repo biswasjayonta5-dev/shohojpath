@@ -2,20 +2,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BarChart3, BookOpen, BrainCircuit, ChevronDown, ClipboardCheck, FileUp, Home, LayoutDashboard, LogOut, Menu, Search, Settings, Trophy, User, X } from "lucide-react";
+import { BarChart3, BookOpen, BrainCircuit, ChevronDown, ClipboardCheck, Crown, FileUp, Home, LayoutDashboard, LogOut, Menu, Search, Settings, Trophy, User, X } from "lucide-react";
 import { Logo } from "./logo";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { signOutAction } from "@/lib/actions/auth";
 import { cn } from "@/lib/utils";
 
-const LINKS = [
+const LINKS: { href: string; label: string; premium?: boolean }[] = [
   { href: "/", label: "হোম" },
   { href: "/subjects", label: "বিষয়সমূহ" },
   { href: "/exams", label: "পরীক্ষা" },
   { href: "/planner", label: "Study Planner" },
   { href: "/mentor", label: "AI Mentor" },
+  { href: "/materials", label: "PDF নোট" },
+  { href: "/premium", label: "Premium", premium: true },
   { href: "/notices", label: "নোটিশ" },
-  { href: "/about", label: "আমাদের সম্পর্কে" },
 ];
 
 export function NavbarClient({ user }: { user: { name: string; role: string } | null }) {
@@ -37,16 +38,18 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
   const staff = user?.role === "admin" || user?.role === "teacher";
 
   return (
-    <header className="sticky top-0 z-50 border-b border-brand-100 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-brand-100 bg-white/95 shadow-[0_1px_12px_rgba(23,107,69,0.06)] backdrop-blur">
       <nav className="container flex h-16 items-center justify-between gap-4" aria-label="প্রধান নেভিগেশন">
         <Logo />
         <ul className="hidden items-center gap-1 lg:flex">
           {LINKS.map((l) => (
             <li key={l.href}>
               <Link href={l.href} aria-current={isActive(l.href) ? "page" : undefined}
-                className={cn("rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-brand-soft hover:text-brand",
-                  isActive(l.href) ? "bg-brand-soft text-brand" : "text-ink-muted")}>
-                {l.label}
+                className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition-colors",
+                  l.premium
+                    ? "bg-amber-400 font-bold text-amber-950 hover:bg-amber-300"
+                    : cn("hover:bg-brand-soft hover:text-brand", isActive(l.href) ? "bg-brand-soft font-semibold text-brand" : "text-ink-muted"))}>
+                {l.premium && <Crown className="size-4" aria-hidden />}{l.label}
               </Link>
             </li>
           ))}
@@ -63,6 +66,7 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
                   <MenuLink href="/dashboard" icon={LayoutDashboard}>ড্যাশবোর্ড</MenuLink>
                   <MenuLink href="/planner" icon={BrainCircuit}>AI Study Planner</MenuLink>
                   <MenuLink href="/results" icon={BarChart3}>আমার ফলাফল</MenuLink>
+                  <MenuLink href="/premium" icon={Crown}>Premium PDF</MenuLink>
                   <MenuLink href="/leaderboard" icon={Trophy}>লিডারবোর্ড</MenuLink>
                   <MenuLink href="/profile" icon={User}>প্রোফাইল</MenuLink>
                   {staff && <MenuLink href="/admin" icon={Settings}>অ্যাডমিন প্যানেল</MenuLink>}
@@ -91,7 +95,11 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
           <ul className="container flex flex-col py-2">
             {LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className={cn("block rounded-lg px-3 py-3 font-medium", isActive(l.href) ? "bg-brand-soft text-brand" : "text-ink")}>{l.label}</Link>
+                <Link href={l.href} className={cn("flex items-center gap-2 rounded-lg px-3 py-3 font-medium",
+                  l.premium ? "bg-amber-50 font-bold text-amber-800" : isActive(l.href) ? "bg-brand-soft text-brand" : "text-ink")}>
+                  {l.premium && <Crown className="size-4" aria-hidden />}{l.label}
+                  {l.premium && <span className="ml-auto rounded-full bg-amber-400 px-2 py-0.5 text-[11px] font-bold text-amber-950">PDF বই</span>}
+                </Link>
               </li>
             ))}
             {!user && (
@@ -105,16 +113,18 @@ export function NavbarClient({ user }: { user: { name: string; role: string } | 
       )}
       {/* Mobile bottom navigation */}
       <nav aria-label="মোবাইল নেভিগেশন" className="fixed inset-x-0 bottom-0 z-50 border-t border-brand-100 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-        <ul className="grid grid-cols-4">
+        <ul className="grid grid-cols-5">
           {[
             { href: "/", label: "হোম", icon: Home },
             { href: "/subjects", label: "বিষয়", icon: BookOpen },
             { href: "/exams", label: "পরীক্ষা", icon: ClipboardCheck },
+            { href: "/premium", label: "Premium", icon: Crown },
             { href: "/planner", label: "Planner", icon: BrainCircuit },
           ].map((l) => (
             <li key={l.href}>
               <Link href={l.href} aria-current={isActive(l.href) ? "page" : undefined}
-                className={cn("flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium", isActive(l.href) ? "text-brand" : "text-ink-muted")}>
+                className={cn("flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium",
+                  l.href === "/premium" ? "font-bold text-amber-700" : isActive(l.href) ? "text-brand" : "text-ink-muted")}>
                 <l.icon className="size-5" aria-hidden />{l.label}
               </Link>
             </li>

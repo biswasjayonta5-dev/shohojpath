@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ExternalLink, FileText } from "lucide-react";
+import { Crown, ExternalLink, FileText, Lock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox, Select } from "@/components/ui/form";
@@ -27,7 +27,7 @@ export default async function AdminMaterials({ searchParams }: { searchParams: P
   const { data: subjects } = await subjectsQ;
   const ids = (subjects ?? []).map((s) => s.id);
   const { data: chapters } = ids.length ? await supabase.from("chapters").select("id, subject_id, chapter_number, title").in("subject_id", ids).order("chapter_number") : { data: [] };
-  let mq = supabase.from("study_materials").select("id, title, description, file_name, file_size, mime_type, is_important, is_published, created_at, subject_id, chapter_id, subjects(name), chapters(chapter_number)").order("created_at", { ascending: false }).limit(200);
+  let mq = supabase.from("study_materials").select("id, title, description, file_name, file_size, mime_type, is_important, is_premium, is_published, created_at, subject_id, chapter_id, subjects(name), chapters(chapter_number)").order("created_at", { ascending: false }).limit(200);
   if (sp.subject && /^[0-9a-f-]{36}$/i.test(sp.subject)) mq = mq.eq("subject_id", sp.subject);
   else if (profile.role === "teacher") mq = mq.in("subject_id", ids.concat("00000000-0000-0000-0000-000000000000"));
   const { data: materials } = await mq;
@@ -56,9 +56,10 @@ export default async function AdminMaterials({ searchParams }: { searchParams: P
                       <input type="hidden" name="chapter_id" value={m.chapter_id ?? ""} />
                       <Checkbox name="is_published" label="প্রকাশিত" defaultChecked={m.is_published} />
                       <Checkbox name="is_important" label="গুরুত্বপূর্ণ" defaultChecked={m.is_important} className="ml-3" />
+                      <Checkbox name="is_premium" label="Premium (লক)" defaultChecked={m.is_premium} className="ml-3" />
                       <div><SubmitButton size="sm" variant="secondary">সংরক্ষণ</SubmitButton></div>
                     </ActionForm>
-                    <div className="mt-1 flex gap-1">{!m.is_published && <Badge variant="outline">লুকানো</Badge>}{m.is_important && <Badge variant="warning">গুরুত্বপূর্ণ</Badge>}</div>
+                    <div className="mt-1 flex flex-wrap gap-1">{!m.is_published && <Badge variant="outline">লুকানো</Badge>}{m.is_premium && <Badge className="bg-amber-500 text-white"><Crown className="size-3" /> Premium <Lock className="size-3" /></Badge>}{m.is_important && <Badge variant="warning">গুরুত্বপূর্ণ</Badge>}</div>
                   </Td>
                   <Td><DeleteButton action={deleteMaterial.bind(null, m.id)} /></Td>
                 </tr>

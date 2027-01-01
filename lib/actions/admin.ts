@@ -151,6 +151,7 @@ const materialSchema = z.object({
   mime_type: z.enum(ALLOWED_MIME),
   file_size: z.coerce.number().int().positive().max(25 * 1024 * 1024),
   is_important: bool,
+  is_premium: bool,
 });
 
 /** Called after the browser has uploaded the file directly to Supabase Storage. */
@@ -166,17 +167,19 @@ export async function createMaterialRecord(fd: FormData): Promise<ActionState> {
   }
   revalidatePath("/admin/materials");
   revalidatePath("/materials");
+  revalidatePath("/premium");
   return done("নোট আপলোড হয়েছে।");
 }
 
 export async function updateMaterial(id: string, _: ActionState, fd: FormData): Promise<ActionState> {
   const { supabase } = await staff();
-  const p = parse(z.object({ title: z.string().trim().min(1).max(200), description: text(1000), chapter_id: optUuid, is_important: bool, is_published: bool }), fd);
+  const p = parse(z.object({ title: z.string().trim().min(1).max(200), description: text(1000), chapter_id: optUuid, is_important: bool, is_premium: bool, is_published: bool }), fd);
   if (!p.success) return invalid(p.error.issues);
   const { error } = await supabase.from("study_materials").update(p.data).eq("id", id);
   if (error) return fail(dbErrorMessage(error.message));
   revalidatePath("/admin/materials");
   revalidatePath("/materials");
+  revalidatePath("/premium");
   return done("নোট হালনাগাদ হয়েছে।");
 }
 
@@ -189,6 +192,7 @@ export async function deleteMaterial(id: string, _: ActionState, _fd: FormData):
   await supabase.storage.from("materials").remove([m.file_path]);
   revalidatePath("/admin/materials");
   revalidatePath("/materials");
+  revalidatePath("/premium");
   return done("নোট মুছে ফেলা হয়েছে।");
 }
 

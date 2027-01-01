@@ -66,7 +66,10 @@ export function MaterialUpload({ subjects, chapters }: { subjects: { id: string;
           <Select id="m-chapter" name="chapter_id" defaultValue=""><option value="">— সাধারণ —</option>{subjectChapters.map((c) => <option key={c.id} value={c.id}>{bn(c.chapter_number)}. {c.title}</option>)}</Select></div>
       </div>
       <div><Label htmlFor="m-desc">বিবরণ (ঐচ্ছিক)</Label><Textarea id="m-desc" name="description" maxLength={1000} className="min-h-16" /></div>
-      <Checkbox name="is_important" label="গুরুত্বপূর্ণ হিসেবে চিহ্নিত করুন" />
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <Checkbox name="is_important" label="গুরুত্বপূর্ণ হিসেবে চিহ্নিত করুন" />
+        <Checkbox name="is_premium" label="Premium PDF (লক থাকবে)" />
+      </div>
       <Button type="submit" disabled={busy || !subjects.length}>{busy ? <Loader2 className="animate-spin" /> : <Upload />} {busy ? "আপলোড হচ্ছে…" : "আপলোড করুন"}</Button>
     </form>
   );

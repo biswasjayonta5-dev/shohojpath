@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Download, ExternalLink, Star } from "lucide-react";
+import { ArrowLeft, Crown, Download, ExternalLink, Lock, MessageCircle, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -13,10 +13,59 @@ export const metadata: Metadata = { title: "নোট", robots: { index: false }
 
 export default async function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { user } = await getSession();
+  const { user, profile } = await getSession();
   if (!/^[0-9a-f-]{36}$/i.test(id)) orNotFound(null);
   const supabase = await db();
   const m = orNotFound((await supabase.from("study_materials").select("*, subjects(name, slug), chapters(chapter_number, title)").eq("id", id).maybeSingle()).data) as any;
+
+  const isStaff = profile?.role === "teacher" || profile?.role === "admin";
+  const locked = Boolean(m.is_premium) && !isStaff;
+
+  // Premium + non-staff: never create signed URLs (storage policy would
+  // refuse anyway) and never expose file_name / download / embed.
+  if (locked) {
+    return (
+      <div className="container py-8">
+        <Link href="/materials" className="mb-4 inline-flex items-center gap-1 text-sm text-brand hover:underline"><ArrowLeft className="size-4" /> সব নোট</Link>
+        <div className="mx-auto max-w-2xl overflow-hidden rounded-3xl border border-amber-200 bg-white shadow-card">
+          <div className="relative bg-gradient-to-br from-brand-dark via-brand to-brand-light px-6 py-10 text-center text-white">
+            <div aria-hidden className="absolute -right-12 -top-12 size-40 rounded-full bg-white/10" />
+            <div aria-hidden className="absolute -bottom-16 left-10 size-44 rounded-full bg-white/10" />
+            <div className="relative">
+              <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-white/20">
+                <Lock className="size-8" aria-hidden />
+              </span>
+              <Badge className="mt-4 bg-amber-400 text-amber-950"><Crown className="size-3.5" /> Premium</Badge>
+              <h1 className="mt-3 text-2xl font-bold">{m.title}</h1>
+              <p className="mt-1 text-sm text-white/90">
+                {m.subjects?.slug ? (
+                  <Link href={`/subjects/${m.subjects.slug}`} className="hover:underline">{m.subjects?.name}</Link>
+                ) : m.subjects?.name}
+                {m.chapters && <> · অধ্যায় {bn(m.chapters.chapter_number)}: {m.chapters.title}</>}
+              </p>
+              <p className="mt-1 text-xs text-white/80">{m.mime_type === "application/pdf" ? "PDF" : "ফাইল"} · {formatBytes(m.file_size)} · আপলোড {formatDate(m.created_at)}</p>
+            </div>
+          </div>
+          <div className="px-6 py-8 text-center">
+            {m.description && <p className="mx-auto mb-5 max-w-xl whitespace-pre-line text-ink-muted">{m.description}</p>}
+            <p className="font-semibold text-ink">এটি একটি Premium PDF — লক করা আছে</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
+              এই বইটি সরাসরি দেখা বা ডাউনলোড করা যাবে না। পেতে আমাদের Facebook পেজে মেসেজ করো,
+              বিস্তারিত জানিয়ে দেওয়া হবে। ফ্রি নোট ও বই আগের মতোই সবার জন্য ফ্রি থাকবে।
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="https://facebook.com/jayoverse" target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "lg" })}>
+                <MessageCircle /> Premium পেতে মেসেজ করো
+              </a>
+              <Link href="/premium" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                <Crown /> সব Premium বই দেখো
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const [view, download, bm] = await Promise.all([
     supabase.storage.from("materials").createSignedUrl(m.file_path, 3600),
@@ -38,7 +87,12 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
             {m.chapters && <> · অধ্যায় {bn(m.chapters.chapter_number)}: {m.chapters.title}</>}
           </p>
           <p className="mt-1 text-xs text-ink-soft">{m.file_name} · {formatBytes(m.file_size)} · আপলোড {formatDate(m.created_at)}</p>
-          {m.is_important && <Badge variant="warning" className="mt-2">শিক্ষকের পরামর্শ: গুরুত্বপূর্ণ</Badge>}
+          {(m.is_premium || m.is_important) && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {m.is_premium && <Badge className="bg-amber-500 text-white"><Crown className="size-3" /> Premium <Lock className="size-3" /></Badge>}
+              {m.is_important && <Badge variant="warning">শিক্ষকের পরামর্শ: গুরুত্বপূর্ণ</Badge>}
+            </div>
+          )}
           {m.description && <p className="mt-3 max-w-2xl whitespace-pre-line text-ink-muted">{m.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">

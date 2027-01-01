@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { FileImage, FileText, History, Search, Star } from "lucide-react";
+import { Crown, FileImage, FileText, History, Lock, Search, Star } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
   ]);
   const marked = new Set((bookmarks ?? []).map((b) => b.material_id));
 
-  let query = supabase.from("study_materials").select("id, title, description, file_name, mime_type, file_size, is_important, created_at, subjects(name), chapters(chapter_number, title)")
+  let query = supabase.from("study_materials").select("id, title, description, file_name, mime_type, file_size, is_important, is_premium, created_at, subjects(name), chapters(chapter_number, title)")
     .eq("is_published", true).order("created_at", { ascending: false }).limit(60);
   if (sp.subject && uuid.test(sp.subject)) query = query.eq("subject_id", sp.subject);
   if (sp.chapter && uuid.test(sp.chapter)) query = query.eq("chapter_id", sp.chapter);
@@ -74,7 +74,8 @@ export default async function MaterialsPage({ searchParams }: { searchParams: Pr
                       <p className="font-semibold">{m.title}</p>
                       <p className="text-xs text-ink-soft">{m.subjects?.name}{m.chapters ? ` · অধ্যায় ${bn(m.chapters.chapter_number)}` : ""}</p>
                       <p className="mt-1 truncate text-xs text-ink-soft">{m.file_name} · {formatBytes(m.file_size)} · {formatDate(m.created_at)}</p>
-                      <div className="mt-2 flex gap-1">
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {m.is_premium && <Badge className="bg-amber-500 text-white"><Crown className="size-3" /> Premium <Lock className="size-3" /></Badge>}
                         {m.is_important && <Badge variant="warning">শিক্ষকের পরামর্শ</Badge>}
                         {marked.has(m.id) && <Badge><Star className="size-3" /> গুরুত্বপূর্ণ</Badge>}
                       </div>

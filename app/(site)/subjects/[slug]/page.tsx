@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronRight, ClipboardCheck, FileText, ListOrdered } from "lucide-react";
+import { ChevronRight, ClipboardCheck, Crown, FileText, ListOrdered, Lock } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, Progress } from "@/components/ui/misc";
@@ -28,7 +28,7 @@ export default async function SubjectPage({ params }: Props) {
   const [{ data: chapters }, { data: exams }, { data: materials }, progress] = await Promise.all([
     supabase.from("chapters").select("id, chapter_number, title, summary").eq("subject_id", subject.id).eq("is_published", true).order("chapter_number"),
     supabase.from("exams").select("id, title, category, duration_minutes, question_count, mcq_count, cq_count").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: true }).limit(40),
-    supabase.from("study_materials").select("id, title, file_name, file_size, is_important, created_at").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(12),
+    supabase.from("study_materials").select("id, title, file_name, file_size, is_important, is_premium, created_at").eq("subject_id", subject.id).eq("is_published", true).order("created_at", { ascending: false }).limit(12),
     user ? supabase.from("student_progress").select("chapter_id, status").eq("user_id", user.id) : Promise.resolve({ data: [] as { chapter_id: string; status: string }[] }),
   ]);
   const done = new Set((progress.data ?? []).filter((p) => p.status === "completed").map((p) => p.chapter_id));
@@ -92,6 +92,7 @@ export default async function SubjectPage({ params }: Props) {
                     <Link href={`/materials/${m.id}`} className="block rounded-xl border border-brand-100 p-4 hover:bg-brand-soft">
                       <p className="font-semibold text-ink">{m.title}</p>
                       <p className="mt-1 text-xs text-ink-soft">{m.file_name}</p>
+                      {m.is_premium && <Badge className="mt-2 bg-amber-500 text-white"><Crown className="size-3" /> Premium <Lock className="size-3" /></Badge>}
                       {m.is_important && <Badge variant="warning" className="mt-2">গুরুত্বপূর্ণ</Badge>}
                     </Link>
                   </li>
