@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Crown, Download, ExternalLink, Lock, MessageCircle, Star } from "lucide-react";
+import { ArrowLeft, Crown, Download, ExternalLink, Lock, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { getSession } from "@/lib/auth";
 import { db, orNotFound } from "@/lib/db";
 import { toggleBookmark } from "@/lib/actions/student";
+import { getPremiumSettings, premiumPrice } from "@/lib/premium";
+import { PremiumCheckout } from "@/components/site/premium-checkout";
 import { bn, formatBytes, formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "নোট", robots: { index: false } };
@@ -19,11 +21,23 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   const m = orNotFound((await supabase.from("study_materials").select("*, subjects(name, slug), chapters(chapter_number, title)").eq("id", id).maybeSingle()).data) as any;
 
   const isStaff = profile?.role === "teacher" || profile?.role === "admin";
-  const locked = Boolean(m.is_premium) && !isStaff;
+  // Premium unlock: staff always; a student only with an approved entitlement.
+  let entitled = false;
+  let requestStatus: "pending" | "approved" | "rejected" | null = null;
+  if (m.is_premium && user && !isStaff) {
+    const [{ data: ent }, { data: req }] = await Promise.all([
+      supabase.from("premium_entitlements").select("material_id").eq("user_id", user.id).eq("material_id", id).maybeSingle(),
+      supabase.from("premium_payment_requests").select("status").eq("user_id", user.id).eq("material_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    entitled = Boolean(ent);
+    requestStatus = (req?.status as typeof requestStatus) ?? null;
+  }
+  const locked = Boolean(m.is_premium) && !isStaff && !entitled;
 
-  // Premium + non-staff: never create signed URLs (storage policy would
+  // Premium + locked: never create signed URLs (storage policy would
   // refuse anyway) and never expose file_name / download / embed.
   if (locked) {
+    const settings = await getPremiumSettings(supabase);
     return (
       <div className="container py-8">
         <Link href="/materials" className="mb-4 inline-flex items-center gap-1 text-sm text-brand hover:underline"><ArrowLeft className="size-4" /> সব নোট</Link>
@@ -49,18 +63,16 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
           <div className="px-6 py-8 text-center">
             {m.description && <p className="mx-auto mb-5 max-w-xl whitespace-pre-line text-ink-muted">{m.description}</p>}
             <p className="font-semibold text-ink">এটি একটি Premium PDF — লক করা আছে</p>
-            <p className="mx-auto mt-2 max-w-md text-sm text-ink-muted">
-              এই বইটি সরাসরি দেখা বা ডাউনলোড করা যাবে না। পেতে আমাদের Facebook পেজে মেসেজ করো,
-              বিস্তারিত জানিয়ে দেওয়া হবে। ফ্রি নোট ও বই আগের মতোই সবার জন্য ফ্রি থাকবে।
+            <PremiumCheckout
+              materialId={id}
+              price={premiumPrice(m.premium_price, settings)}
+              settings={settings}
+              loggedIn={Boolean(user)}
+              requestStatus={requestStatus}
+            />
+            <p className="mx-auto mt-5 max-w-md text-sm text-ink-muted">
+              ফ্রি নোট ও বই আগের মতোই সবার জন্য ফ্রি থাকবে।
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <a href="https://facebook.com/jayoverse" target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: "lg" })}>
-                <MessageCircle /> Premium পেতে মেসেজ করো
-              </a>
-              <Link href="/premium" className={buttonVariants({ size: "lg", variant: "outline" })}>
-                <Crown /> সব Premium বই দেখো
-              </Link>
-            </div>
           </div>
         </div>
       </div>
